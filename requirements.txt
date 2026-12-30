@@ -1,9 +1,5 @@
-# Interface Desktop moderne (rendu inspiré Flutter)
-flet>=1.2.0
-flet-desktop>=1.2.0
-
-# Génération des diagrammes, rapports et exécutable Windows (optionnel pour l'exécution source)
+# Aucune dépendance externe n'est nécessaire pour lancer l'application HTML/CSS + Python/SQLite !
+# Les paquets ci-dessous servent uniquement à régénérer les diagrammes et rapports Word.
 python-docx>=1.1.0
 matplotlib>=3.8.0
 Pillow>=10.0.0
-pyinstaller>=6.0.0

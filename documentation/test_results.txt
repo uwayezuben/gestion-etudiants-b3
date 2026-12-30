@@ -20,6 +20,6 @@ test_note_validation_bornes (test_models_validation.TestModelsValidation.test_no
 test_ue_validation (test_models_validation.TestModelsValidation.test_ue_validation) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 1.616s
+Ran 20 tests in 1.583s
 
 OK
