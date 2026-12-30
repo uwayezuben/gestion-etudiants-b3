@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# PyInstaller build artifacts (garder dist/ uniquement si souhaité)
+build/
+*.spec
+
+# Sauvegardes temporaires locales
+database/backups/
+*.before_restore
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

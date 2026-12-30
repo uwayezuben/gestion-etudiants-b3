@@ -1,0 +1,24 @@
+test_mentions (test_calcul_moyennes.TestCalculMoyennes.test_mentions) ... ok
+test_moyenne_generale_partielle_et_vide (test_calcul_moyennes.TestCalculMoyennes.test_moyenne_generale_partielle_et_vide) ... ok
+test_moyenne_generale_ponderee_coefficients_valides (test_calcul_moyennes.TestCalculMoyennes.test_moyenne_generale_ponderee_coefficients_valides) ... ok
+test_moyenne_ue_50_50 (test_calcul_moyennes.TestCalculMoyennes.test_moyenne_ue_50_50) ... ok
+test_statut_ue_seuil_10 (test_calcul_moyennes.TestCalculMoyennes.test_statut_ue_seuil_10) ... ok
+test_crud_etudiant_et_doublon_matricule (test_crud_operations.TestCrudOperations.test_crud_etudiant_et_doublon_matricule) ... ok
+test_crud_filiere_et_protection_suppression (test_crud_operations.TestCrudOperations.test_crud_filiere_et_protection_suppression) ... ok
+test_crud_ue_et_notes_upsert (test_crud_operations.TestCrudOperations.test_crud_ue_et_notes_upsert) ... ok
+test_donnees_reference_initiales (test_crud_operations.TestCrudOperations.test_donnees_reference_initiales) ... ok
+test_export_csv (test_integration.TestIntegration.test_export_csv) ... ok
+test_persistance_et_classement_demo (test_integration.TestIntegration.test_persistance_et_classement_demo) ... ok
+test_recalcul_dynamique_apres_modification_coefficient (test_integration.TestIntegration.test_recalcul_dynamique_apres_modification_coefficient) ... ok
+test_sauvegarde_et_restauration (test_integration.TestIntegration.test_sauvegarde_et_restauration) ... ok
+test_etudiant_valide_et_erreurs (test_models_validation.TestModelsValidation.test_etudiant_valide_et_erreurs) ... ok
+test_filiere_validation (test_models_validation.TestModelsValidation.test_filiere_validation) ... ok
+test_matricule_entier_positif_sans_limite_haute (test_models_validation.TestModelsValidation.test_matricule_entier_positif_sans_limite_haute) ... ok
+test_matricule_invalide (test_models_validation.TestModelsValidation.test_matricule_invalide) ... ok
+test_note_validation_bornes (test_models_validation.TestModelsValidation.test_note_validation_bornes) ... ok
+test_ue_validation (test_models_validation.TestModelsValidation.test_ue_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 1.310s
+
+OK
