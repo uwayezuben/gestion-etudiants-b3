@@ -2,21 +2,43 @@
 
 from dataclasses import dataclass
 
-from application.config import SEXES_AUTORISES
+from application.config import MATRICULE_MAX, MATRICULE_MIN, SEXES_AUTORISES
 
 
 def valider_matricule(valeur: str | int) -> int:
-    """Valide qu'un matricule est un entier strictement positif, sans limite supérieure."""
+    """Valide qu'un matricule est un entier strictement compris entre 1 et 100 inclus."""
     if isinstance(valeur, bool):
-        raise ValueError("Le matricule doit être un nombre entier strictement positif.")
+        raise ValueError(
+            f"Le matricule doit être un nombre entier compris entre {MATRICULE_MIN} et {MATRICULE_MAX}."
+        )
+    if isinstance(valeur, float):
+        raise ValueError(
+            f"Le matricule ne peut pas être un nombre décimal (entier entre {MATRICULE_MIN} et {MATRICULE_MAX})."
+        )
     texte = str(valeur).strip()
     if not texte:
         raise ValueError("Le matricule est obligatoire.")
+    if texte.startswith("-"):
+        raise ValueError(
+            f"Le matricule ne peut pas être négatif (entier compris entre {MATRICULE_MIN} et {MATRICULE_MAX})."
+        )
+    if "." in texte or "," in texte:
+        raise ValueError(
+            f"Le matricule ne peut pas être un nombre décimal (entier compris entre {MATRICULE_MIN} et {MATRICULE_MAX})."
+        )
     if not texte.isdigit():
-        raise ValueError("Le matricule doit contenir uniquement des chiffres (entier positif).")
+        raise ValueError(
+            f"Le matricule doit contenir uniquement des chiffres (entier entre {MATRICULE_MIN} et {MATRICULE_MAX})."
+        )
     num = int(texte)
-    if num <= 0:
-        raise ValueError("Le matricule doit être un entier strictement positif (supérieur à 0).")
+    if num == 0:
+        raise ValueError(
+            f"Le matricule ne peut pas être égal à 0 (entier compris entre {MATRICULE_MIN} et {MATRICULE_MAX})."
+        )
+    if num < MATRICULE_MIN or num > MATRICULE_MAX:
+        raise ValueError(
+            f"Le matricule doit être compris entre {MATRICULE_MIN} et {MATRICULE_MAX} inclus (valeur saisie : {num})."
+        )
     return num
 
 

@@ -40,8 +40,8 @@ class TestIntegration(unittest.TestCase):
         self.assertEqual(classement[0]["decision"], "Admis(e)")
         self.assertEqual(classement[0]["rang"], 1)
 
-        # Étudiante avec note d'examen manquante en Maths (#204) -> statut Partiel
-        fatou = self.etu_ctrl.obtenir_par_matricule(204)
+        # Étudiante avec note d'examen manquante en Maths (#6) -> statut Partiel
+        fatou = self.etu_ctrl.obtenir_par_matricule(6)
         assert fatou and fatou.id_etudiant
         bul = self.res_ctrl.bulletin_etudiant(fatou.id_etudiant)
         self.assertEqual(bul["decision"], "Partiel")
@@ -65,7 +65,36 @@ class TestIntegration(unittest.TestCase):
         self.assertTrue(csv_path.exists())
         contenu = csv_path.read_text(encoding="utf-8-sig")
         self.assertIn("Matricule", contenu)
-        self.assertIn("1001", contenu)
+        self.assertIn("53", contenu)
+
+    def test_migration_matricules_superieurs_a_100(self) -> None:
+        import sqlite3
+        from contextlib import closing
+        from application.database.schema import migrate_matricule_constraint
+
+        old_db_path = self.base / "old_schema.db"
+        with closing(sqlite3.connect(str(old_db_path))) as conn:
+            conn.executescript(
+                """
+                CREATE TABLE filieres (id_filiere INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, libelle TEXT NOT NULL, description TEXT NOT NULL DEFAULT '');
+                CREATE TABLE etudiants (id_etudiant INTEGER PRIMARY KEY AUTOINCREMENT, matricule INTEGER UNIQUE NOT NULL CHECK (matricule > 0), nom TEXT NOT NULL, sexe TEXT NOT NULL, id_filiere INTEGER NOT NULL, date_creation TEXT NOT NULL DEFAULT '');
+                CREATE TABLE ues (id_ue INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, intitule TEXT UNIQUE NOT NULL, coefficient REAL NOT NULL, description TEXT NOT NULL DEFAULT '');
+                CREATE TABLE notes (id_note INTEGER PRIMARY KEY AUTOINCREMENT, id_etudiant INTEGER NOT NULL, id_ue INTEGER NOT NULL, note_cc REAL, note_examen REAL, date_modification TEXT NOT NULL DEFAULT '');
+                INSERT INTO filieres (code, libelle) VALUES ('IABD', 'IA');
+                INSERT INTO ues (code, intitule, coefficient) VALUES ('GP', 'Gestion', 2);
+                INSERT INTO etudiants (id_etudiant, matricule, nom, sexe, id_filiere) VALUES (1, 1, 'Alice', 'Féminin', 1), (2, 150, 'Bob', 'Masculin', 1);
+                INSERT INTO notes (id_etudiant, id_ue, note_cc, note_examen) VALUES (2, 1, 14, 16);
+                """
+            )
+            conn.commit()
+        old_db = DatabaseManager(old_db_path)
+        remaps = migrate_matricule_constraint(old_db)
+        self.assertEqual(remaps, [(150, 2, "Bob")])
+        with old_db.connect() as conn:
+            note = conn.execute("SELECT note_cc, note_examen FROM notes WHERE id_etudiant = 2;").fetchone()
+            self.assertEqual((note["note_cc"], note["note_examen"]), (14, 16))
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute("INSERT INTO etudiants (matricule, nom, sexe, id_filiere) VALUES (101, 'Trop', 'Masculin', 1);")
 
     def test_sauvegarde_et_restauration(self) -> None:
         backup_path = self.backup_ctrl.creer_sauvegarde()

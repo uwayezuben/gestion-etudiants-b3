@@ -9,22 +9,22 @@ from application.models.ue import UE
 
 
 class TestModelsValidation(unittest.TestCase):
-    def test_matricule_entier_positif_sans_limite_haute(self) -> None:
+    def test_matricule_entier_entre_1_et_100(self) -> None:
         self.assertEqual(valider_matricule(1), 1)
+        self.assertEqual(valider_matricule(50), 50)
         self.assertEqual(valider_matricule("100"), 100)
-        self.assertEqual(valider_matricule(101), 101)
-        self.assertEqual(valider_matricule("20260045"), 20260045)
+        self.assertEqual(valider_matricule(100), 100)
 
     def test_matricule_invalide(self) -> None:
-        for val in ("", "0", "-5", "abc", "12.5", "MAT01", 0, -1, True):
+        for val in ("", "0", "-5", "101", "150", "1001", "abc", "12.5", "12,5", "MAT01", 0, -1, 101, 12.5, True):
             with self.subTest(val=val):
                 with self.assertRaises(ValueError):
                     valider_matricule(val)
 
     def test_etudiant_valide_et_erreurs(self) -> None:
-        etu = Etudiant(matricule="150", nom="  Amina Diallo  ", sexe="Féminin", id_filiere=1)
+        etu = Etudiant(matricule="45", nom="  Amina Diallo  ", sexe="Féminin", id_filiere=1)
         etu.valider()
-        self.assertEqual(etu.matricule, 150)
+        self.assertEqual(etu.matricule, 45)
         self.assertEqual(etu.nom, "Amina Diallo")
 
         with self.assertRaises(ValueError):

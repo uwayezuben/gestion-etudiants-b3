@@ -7,6 +7,8 @@ APP_TITLE = "Gestion des Étudiants et des Notes — Bachelor 3 (IABD & GL)"
 APP_VERSION = "1.0.0"
 
 # Règles de gestion validées avec la maîtrise d'ouvrage (étudiante B3 IABD)
+MATRICULE_MIN = 1
+MATRICULE_MAX = 100
 NOTE_MIN = 0.0
 NOTE_MAX = 20.0
 SEUIL_VALIDATION = 10.0

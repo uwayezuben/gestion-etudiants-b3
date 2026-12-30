@@ -41,24 +41,29 @@ class TestCrudOperations(unittest.TestCase):
         gl = self.filiere_ctrl.obtenir_par_code("GL")
         assert iabd and gl and iabd.id_filiere and gl.id_filiere
 
-        e1 = self.etudiant_ctrl.ajouter_etudiant(101, "Alice K.", "Féminin", iabd.id_filiere)
-        self.assertEqual(e1.matricule, 101)
+        e1 = self.etudiant_ctrl.ajouter_etudiant(42, "Alice K.", "Féminin", iabd.id_filiere)
+        self.assertEqual(e1.matricule, 42)
         self.assertEqual(e1.code_filiere, "IABD")
 
         # Doublon interdit
         with self.assertRaises(ValueError):
-            self.etudiant_ctrl.ajouter_etudiant(101, "Autre", "Masculin", gl.id_filiere)
+            self.etudiant_ctrl.ajouter_etudiant(42, "Autre", "Masculin", gl.id_filiere)
+
+        # Bornes [1, 100] interdites
+        for bad_mat in (0, -3, 101, 250):
+            with self.assertRaises(ValueError):
+                self.etudiant_ctrl.ajouter_etudiant(bad_mat, "Test Bornes", "Masculin", gl.id_filiere)
 
         # Modification
         e1_mod = self.etudiant_ctrl.modifier_etudiant(
-            e1.id_etudiant, 250, "Alice Kamara", "Féminin", gl.id_filiere
+            e1.id_etudiant, 88, "Alice Kamara", "Féminin", gl.id_filiere
         )
-        self.assertEqual(e1_mod.matricule, 250)
+        self.assertEqual(e1_mod.matricule, 88)
         self.assertEqual(e1_mod.code_filiere, "GL")
 
         # Recherche & filtrage
         self.assertEqual(len(self.etudiant_ctrl.lister_etudiants(recherche="kamara")), 1)
-        self.assertEqual(len(self.etudiant_ctrl.lister_etudiants(recherche="250")), 1)
+        self.assertEqual(len(self.etudiant_ctrl.lister_etudiants(recherche="88")), 1)
         self.assertEqual(len(self.etudiant_ctrl.lister_etudiants(id_filiere=gl.id_filiere)), 1)
         self.assertEqual(len(self.etudiant_ctrl.lister_etudiants(id_filiere=iabd.id_filiere)), 0)
 
@@ -75,7 +80,7 @@ class TestCrudOperations(unittest.TestCase):
         self.filiere_ctrl.modifier_filiere(ds.id_filiere, "DS", "Data Science & IA", "Maj")
         self.assertEqual(self.filiere_ctrl.obtenir_par_id(ds.id_filiere).libelle, "Data Science & IA")
 
-        self.etudiant_ctrl.ajouter_etudiant(500, "Bob", "Masculin", ds.id_filiere)
+        self.etudiant_ctrl.ajouter_etudiant(99, "Bob", "Masculin", ds.id_filiere)
         with self.assertRaises(ValueError):
             self.filiere_ctrl.supprimer_filiere(ds.id_filiere)
 
