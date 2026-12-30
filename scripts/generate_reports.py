@@ -1,32 +1,34 @@
-"""Génère guide_utilisateur.docx et rapport_projet.docx (format académique Bachelor 3).
+"""Génère guide_utilisateur.docx et rapport_projet.docx (niveau Bachelor 3, complet et rigoureux).
 
-Utilise strictement les notions du support obligatoire Gestion_de_projetsv1.pdf
-(Saliha Yacoub, Collège Lionel-Groulx, 420-KBE-LG, Hiver 2020) et distingue clairement
-les compléments extérieurs au support (MCD/MLD Merise, Python/Tkinter/SQLite, etc.).
+Strictement aligné sur :
+1. Le support obligatoire Gestion_de_projetsv1.pdf (Saliha Yacoub, Collège Lionel-Groulx, 420-KBE-LG, Hiver 2020)
+2. L'application réellement livrée : HTML/CSS/JS minimaliste + serveur Python stdlib + SQLite 3
+   (avec matricules entiers uniques de 1 à 100 inclus).
 """
 
 from pathlib import Path
-import re
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
-from docx.shared import Cm, Inches, Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC_DIR = ROOT / "documentation"
 DIAG_DIR = ROOT / "diagrammes"
 DOC_DIR.mkdir(parents=True, exist_ok=True)
 
+SAGE = RGBColor(0x54, 0x74, 0x5A)
+DARK = RGBColor(0x2F, 0x34, 0x37)
 NAVY = RGBColor(0x1B, 0x2A, 0x4A)
-BLUE = RGBColor(0x25, 0x63, 0xEB)
-TEAL = RGBColor(0x0F, 0x76, 0x6E)
-SLATE = RGBColor(0x47, 0x55, 0x69)
-NAVY_HEX = "1B2A4A"
-LIGHT_BG_HEX = "EEF2F8"
-ALT_ROW_HEX = "F8FAFC"
+SLATE = RGBColor(0x64, 0x69, 0x6C)
+
+HEADER_HEX = "54745A"
+LIGHT_BG_HEX = "F1F5F1"
+BEIGE_HEX = "F3EDE3"
+ALT_ROW_HEX = "F8F7F3"
 
 
 def set_cell_shading(cell, fill_hex: str) -> None:
@@ -34,7 +36,7 @@ def set_cell_shading(cell, fill_hex: str) -> None:
     cell._tc.get_or_add_tcPr().append(shading)
 
 
-def set_cell_margins(cell, top=80, bottom=80, left=120, right=120) -> None:
+def set_cell_margins(cell, top=75, bottom=75, left=110, right=110) -> None:
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for m, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
@@ -61,7 +63,7 @@ def add_toc_field(doc: Document) -> None:
     instrText = parse_xml(r'<w:instrText %s xml:space="preserve"> TOC \o "1-3" \h \z \u </w:instrText>' % nsdecls("w"))
     fldChar2 = parse_xml(r'<w:fldChar %s w:fldCharType="separate"/>' % nsdecls("w"))
     placeholder = doc.add_paragraph(
-        "(Dans Microsoft Word : clic droit sur la table des matières > « Mettre à jour les champs » > « Mettre à jour toute la table ».)"
+        "(Dans Microsoft Word : clic droit > Mettre à jour les champs > Mettre à jour toute la table.)"
     )
     placeholder.runs[0].italic = True
     placeholder.runs[0].font.color.rgb = SLATE
@@ -77,40 +79,38 @@ def configure_doc(doc: Document, header_text: str) -> None:
     section.page_height = Cm(29.7)
     section.top_margin = Cm(2.0)
     section.bottom_margin = Cm(2.0)
-    section.left_margin = Cm(2.2)
-    section.right_margin = Cm(2.2)
+    section.left_margin = Cm(2.1)
+    section.right_margin = Cm(2.1)
     section.different_first_page_header_footer = True
 
     normal = doc.styles["Normal"]
     normal.font.name = "Calibri"
-    normal.font.size = Pt(10.5)
-    normal.font.color.rgb = RGBColor(0x1E, 0x29, 0x3B)
-    normal.paragraph_format.space_after = Pt(5)
+    normal.font.size = Pt(10.2)
+    normal.font.color.rgb = DARK
+    normal.paragraph_format.space_after = Pt(4.5)
     normal.paragraph_format.line_spacing = 1.15
 
-    for level, size, color in (("Heading 1", 15, NAVY), ("Heading 2", 12.5, BLUE), ("Heading 3", 11, TEAL)):
+    for level, size, color in (("Heading 1", 14.5, NAVY), ("Heading 2", 12, SAGE), ("Heading 3", 10.6, DARK)):
         st = doc.styles[level]
         st.font.name = "Calibri"
         st.font.size = Pt(size)
         st.font.bold = True
         st.font.color.rgb = color
-        st.paragraph_format.space_before = Pt(12 if level == "Heading 1" else 9)
+        st.paragraph_format.space_before = Pt(12 if level == "Heading 1" else 8)
         st.paragraph_format.space_after = Pt(4)
 
-    hdr = section.header
-    hp = hdr.paragraphs[0]
+    hp = section.header.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     hr = hp.add_run(header_text)
     hr.font.size = Pt(8.5)
     hr.font.color.rgb = SLATE
     hr.italic = True
 
-    ftr = section.footer
-    fp = ftr.paragraphs[0]
+    fp = section.footer.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    fr1 = fp.add_run("Projet Bachelor 3 IABD — Page ")
-    fr1.font.size = Pt(8.5)
-    fr1.font.color.rgb = SLATE
+    fr = fp.add_run("Rapport de projet Bachelor 3 IABD — Page ")
+    fr.font.size = Pt(8.5)
+    fr.font.color.rgb = SLATE
     add_page_number_field(fp)
 
 
@@ -119,42 +119,49 @@ def add_callout(doc: Document, title: str, text: str, fill_hex: str = LIGHT_BG_H
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = tbl.cell(0, 0)
     set_cell_shading(cell, fill_hex)
-    set_cell_margins(cell, top=110, bottom=110, left=160, right=160)
+    set_cell_margins(cell, top=100, bottom=100, left=150, right=150)
     p = cell.paragraphs[0]
-    p.paragraph_format.space_after = Pt(2)
-    r_t = p.add_run(title + "\n")
-    r_t.bold = True
-    r_t.font.color.rgb = NAVY
-    r_t.font.size = Pt(9.8)
-    r_b = p.add_run(text)
-    r_b.font.size = Pt(9.5)
+    p.paragraph_format.space_after = Pt(0)
+    rt = p.add_run(title + "\n")
+    rt.bold = True
+    rt.font.color.rgb = NAVY
+    rt.font.size = Pt(9.5)
+    rb = p.add_run(text)
+    rb.font.size = Pt(8.9)
+    rb.font.color.rgb = DARK
     doc.add_paragraph()
 
 
-def add_styled_table(doc: Document, headers: list[str], rows: list[list[str]], col_widths: list[float] | None = None) -> None:
+def add_styled_table(
+    doc: Document,
+    headers: list[str],
+    rows: list[list[str]],
+    col_widths: list[float] | None = None,
+    font_size: float = 8.6,
+) -> None:
     tbl = doc.add_table(rows=len(rows) + 1, cols=len(headers))
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.style = "Table Grid"
     for j, h in enumerate(headers):
         cell = tbl.cell(0, j)
-        set_cell_shading(cell, NAVY_HEX)
-        set_cell_margins(cell, top=80, bottom=80, left=100, right=100)
+        set_cell_shading(cell, HEADER_HEX)
+        set_cell_margins(cell, top=75, bottom=75, left=95, right=95)
         p = cell.paragraphs[0]
         p.paragraph_format.space_after = Pt(0)
         r = p.add_run(h)
         r.bold = True
         r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-        r.font.size = Pt(9.0)
+        r.font.size = Pt(font_size + 0.2)
     for i, row in enumerate(rows):
         bg = ALT_ROW_HEX if i % 2 == 1 else "FFFFFF"
         for j, val in enumerate(row):
             cell = tbl.cell(i + 1, j)
             set_cell_shading(cell, bg)
-            set_cell_margins(cell, top=65, bottom=65, left=100, right=100)
+            set_cell_margins(cell, top=60, bottom=60, left=95, right=95)
             p = cell.paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
             r = p.add_run(str(val))
-            r.font.size = Pt(8.8)
+            r.font.size = Pt(font_size)
     if col_widths:
         for row_obj in tbl.rows:
             for j, w in enumerate(col_widths):
@@ -162,23 +169,22 @@ def add_styled_table(doc: Document, headers: list[str], rows: list[list[str]], c
     doc.add_paragraph()
 
 
-def add_figure(doc: Document, rel_path: str, caption: str, width_cm: float = 15.8) -> bool:
+def add_figure(doc: Document, rel_path: str, caption: str, width_cm: float = 15.8) -> None:
     img_path = DIAG_DIR / rel_path
     if not img_path.exists():
-        p = doc.add_paragraph(f"[Figure non disponible lors de la génération : {rel_path}]")
+        p = doc.add_paragraph(f"[Image absente : {rel_path}]")
         p.runs[0].italic = True
-        return False
+        return
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run().add_picture(str(img_path), width=Cm(width_cm))
     cp = doc.add_paragraph()
     cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    cp.paragraph_format.space_after = Pt(8)
+    cp.paragraph_format.space_after = Pt(7)
     r = cp.add_run(caption)
     r.italic = True
-    r.font.size = Pt(8.8)
+    r.font.size = Pt(8.6)
     r.font.color.rgb = SLATE
-    return True
 
 
 def add_bullets(doc: Document, items: list[str]) -> None:
@@ -192,88 +198,81 @@ def load_test_summary() -> str:
     log_path = DOC_DIR / "test_results.txt"
     if log_path.exists():
         return log_path.read_text(encoding="utf-8", errors="replace").strip()
-    return "(Les résultats d'exécution automatisés seront insérés après lancement de unittest.)"
+    return "(Résultats des tests non disponibles.)"
 
 
 def generate_guide_utilisateur() -> Path:
     doc = Document()
     configure_doc(doc, "Guide utilisateur — GestÉtudiants B3")
 
-    # Page de garde compacte
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(80)
     r = p.add_run("GUIDE UTILISATEUR\n")
     r.bold = True
-    r.font.size = Pt(28)
+    r.font.size = Pt(26)
     r.font.color.rgb = NAVY
-    r2 = p.add_run("Application Desktop GestÉtudiants B3\nGestion des Étudiants et des Notes (IABD & GL)")
-    r2.font.size = Pt(15)
-    r2.font.color.rgb = BLUE
+    r2 = p.add_run("Application GestÉtudiants B3\nGestion des Étudiants et des Notes (Filières IABD & GL)")
+    r2.font.size = Pt(14)
+    r2.font.color.rgb = SAGE
 
     p_info = doc.add_paragraph()
     p_info.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_info.paragraph_format.space_before = Pt(60)
+    p_info.paragraph_format.space_before = Pt(55)
     p_info.add_run(
-        "Version : 1.0.0\n"
+        "Interface moderne HTML / CSS / JavaScript • Backend Python & SQLite 3\n"
         "Établissement : [À compléter]\n"
         "Auteure : [Nom et prénom de l'étudiante — À compléter]\n"
-        "Filière : Bachelor 3 — Spécialité IABD\n"
+        "Formation : Bachelor 3 — Spécialité IABD\n"
         "Année académique : [À compléter]"
-    ).font.size = Pt(11)
+    ).font.size = Pt(10.8)
     doc.add_page_break()
 
-    doc.add_heading("1. Présentation générale", level=1)
-    doc.add_paragraph(
-        "GestÉtudiants B3 est une application Desktop permettant de gérer facilement les étudiants "
-        "des filières IABD et GL, les quatre unités d'enseignement communes (Gestion de projet, "
-        "Mathématiques, Réseaux, Programmation), les notes de contrôle continu et d'examen final "
-        "(sur 20, pondération 50 % / 50 %), ainsi que le calcul automatique des moyennes et la "
-        "sauvegarde sécurisée de la base de données SQLite."
-    )
-
-    doc.add_heading("2. Installation et lancement", level=1)
+    doc.add_heading("1. Installation et lancement (zéro dépendance)", level=1)
     add_bullets(doc, [
-        "Option A (exécutable Windows) : double-cliquer sur GestEtudiantsB3.exe dans le dossier dist/.",
-        "Option B (depuis Python) : ouvrir PowerShell dans le dossier du projet et exécuter : python application\\main.py",
-        "Au premier lancement, la base database\\gestion_etudiants.db est automatiquement initialisée avec les filières IABD/GL, les 4 UE et un jeu de démonstration (10 étudiants).",
+        "Ouvrir PowerShell dans le dossier projet_gestion_etudiants.",
+        "Exécuter la commande : python application\\main.py",
+        "Le navigateur par défaut s'ouvre automatiquement sur http://127.0.0.1:8765 en moins d'une seconde.",
+        "Aucune installation de paquet tiers (pip) n'est nécessaire pour utiliser l'application.",
+        "Pour arrêter le serveur, appuyer sur Ctrl+C dans le terminal.",
     ])
 
-    doc.add_heading("3. Navigation dans les écrans", level=1)
-    doc.add_heading("3.1 Tableau de bord", level=2)
-    doc.add_paragraph("Affiche les indicateurs clés (effectif total, moyenne générale, taux de réussite, nombre d'UE), les graphiques de synthèse et le Top 5 des étudiants. Trois boutons rapides donnent accès à l'ajout d'un étudiant, à la saisie des notes et à la sauvegarde immédiate.")
-    add_figure(doc, "captures/01_tableau_de_bord.png", "Figure 1 : Écran Tableau de bord", 15.2)
+    doc.add_heading("2. Présentation des 6 rubriques", level=1)
+    doc.add_heading("2.1 Tableau de bord", level=2)
+    doc.add_paragraph("Affiche les quatre indicateurs clés (total étudiants, effectif IABD, effectif GL, nombre d'UE), les barres de performance par UE, le récapitulatif académique (moyenne promo, taux de réussite, répartition par sexe) et le classement des meilleurs résultats actuels.")
+    add_figure(doc, "captures/01_tableau_de_bord.png", "Figure 1 : Interface réelle — Tableau de bord", 15.6)
 
-    doc.add_heading("3.2 Gestion des étudiants", level=2)
+    doc.add_heading("2.2 Étudiants", level=2)
     add_bullets(doc, [
-        "Ajouter : saisir le matricule (entier positif unique, sans limite 1–100), le nom complet, le sexe (Masculin ou Féminin) et la filière (IABD ou GL), puis cliquer sur « Ajouter ».",
-        "Modifier : cliquer sur un étudiant dans le tableau, ajuster les champs puis cliquer sur « Modifier ».",
-        "Supprimer : sélectionner un étudiant puis cliquer sur « Supprimer » et confirmer (ses notes associées sont également supprimées).",
-        "Rechercher / Filtrer : taper un nom ou un numéro de matricule dans la zone de recherche ou choisir une filière dans la liste déroulante.",
+        "Rechercher un étudiant par son nom ou son numéro de matricule en temps réel.",
+        "Filtrer la liste par filière (Toutes, IABD ou GL).",
+        "Ajouter / Modifier : saisir un matricule entier unique compris entre 1 et 100 inclus (toute valeur <= 0, > 100, décimale ou déjà utilisée est bloquée avec un message clair), le nom complet, le sexe et la filière.",
+        "Supprimer : cliquer sur l'icône corbeille puis confirmer dans la boîte de dialogue (les notes associées sont également supprimées).",
+        "Consulter le bulletin : cliquer sur l'icône document de la ligne de l'étudiant.",
     ])
-    add_figure(doc, "captures/02_gestion_etudiants.png", "Figure 2 : Écran Gestion des étudiants", 15.2)
+    add_figure(doc, "captures/02_gestion_etudiants.png", "Figure 2 : Interface réelle — Gestion des étudiants", 15.6)
 
-    doc.add_heading("3.3 Gestion des filières et des UE", level=2)
-    doc.add_paragraph("Les écrans Filières et Unités d'enseignement permettent de consulter, ajouter ou modifier les référentiels. Les filières IABD et GL et les 4 UE (GP coeff. 2, MATH coeff. 3, RES coeff. 3, PROG coeff. 4) sont préconfigurées. La modification d'un coefficient recalcule instantanément toutes les moyennes générales. Une filière ou une UE déjà référencée par des données ne peut pas être supprimée.")
-    add_figure(doc, "captures/03_gestion_filieres.png", "Figure 3 : Écran Gestion des filières", 14.5)
-    add_figure(doc, "captures/04_gestion_ues.png", "Figure 4 : Écran Unités d'enseignement", 14.5)
+    doc.add_heading("2.3 Filières", level=2)
+    doc.add_paragraph("Présente les filières IABD et GL sous forme de cartes minimalistes indiquant l'effectif inscrit, la moyenne de la filière et le nombre d'UE communes. Les boutons d'action permettent d'ajouter, modifier ou supprimer (si aucun étudiant n'est rattaché).")
+    add_figure(doc, "captures/03_gestion_filieres.png", "Figure 3 : Interface réelle — Filières", 15.2)
 
-    doc.add_heading("3.4 Gestion des notes", level=2)
+    doc.add_heading("2.4 Unités d'enseignement", level=2)
+    doc.add_paragraph("Liste les quatre UE communes (Gestion de projet coeff. 2, Mathématiques coeff. 3, Réseaux coeff. 3, Programmation coeff. 4) avec leur moyenne de classe et leur taux de réussite. Modifier un coefficient recalcule automatiquement toutes les moyennes générales.")
+    add_figure(doc, "captures/04_gestion_ues.png", "Figure 4 : Interface réelle — Unités d'enseignement", 15.2)
+
+    doc.add_heading("2.5 Notes & Résultats (3 onglets)", level=2)
     add_bullets(doc, [
-        "Onglet « Par étudiant » : choisir un étudiant, cliquer sur une UE, saisir le CC (/20) et l'Examen (/20) puis cliquer sur « Enregistrer ».",
-        "Onglet « Par UE » : choisir une UE (filtrage filière optionnel), sélectionner un étudiant dans la grille, saisir CC et Examen puis enregistrer. Les statistiques de la classe (moyenne, min, max, taux de réussite) s'actualisent automatiquement.",
-        "Les moyennes sont calculées dès que les deux notes sont renseignées (50 % CC + 50 % Examen). Toute note hors de [0 ; 20] est refusée avec un message clair.",
+        "Onglet « Par étudiant & Bulletin » : sélectionner un étudiant pour saisir/modifier ses notes CC et Examen (/20), consulter sa moyenne pondérée, sa mention et sa décision, ou télécharger son relevé au format .txt.",
+        "Onglet « Par UE » : saisir ou mettre à jour les notes de toute une UE (filtrable par filière) et consulter la moyenne, le minimum, le maximum et le taux de réussite.",
+        "Onglet « Classement général » : consulter le rang global pondéré et exporter le tableau au format CSV compatible Excel.",
     ])
-    add_figure(doc, "captures/05_gestion_notes_etudiant.png", "Figure 5 : Écran Gestion des notes", 15.2)
+    add_figure(doc, "captures/05_gestion_notes_etudiant.png", "Figure 5 : Notes — Onglet Par étudiant & Bulletin", 15.4)
+    add_figure(doc, "captures/05b_gestion_notes_ue.png", "Figure 6 : Notes — Onglet Par UE", 15.4)
+    add_figure(doc, "captures/06_resultats_classement.png", "Figure 7 : Notes — Onglet Classement général", 15.4)
 
-    doc.add_heading("3.5 Résultats, classement et bulletins", level=2)
-    doc.add_paragraph("L'onglet « Classement général » présente le rang, le nombre d'UE évaluées/validées, la moyenne pondérée, la mention et la décision (Admis(e), Ajourné(e), Partiel ou Non évalué(e)), avec export CSV compatible Excel. L'onglet « Bulletin individuel » affiche le détail complet par UE avec export au format texte (.txt).")
-    add_figure(doc, "captures/06_resultats_classement.png", "Figure 6 : Classement général", 15.0)
-    add_figure(doc, "captures/06b_bulletin_individuel.png", "Figure 7 : Bulletin individuel", 15.0)
-
-    doc.add_heading("4. Sauvegarde et restauration", level=1)
-    doc.add_paragraph("Depuis l'écran « Sauvegarde / BD », cliquez sur « Sauvegarde rapide » pour créer une copie horodatée dans database/backups/, ou « Sauvegarder sous… » pour copier vers une clé USB ou un dossier externe. Pour restaurer, cliquez sur « Restaurer depuis un fichier… » : l'application vérifie l'intégrité SQLite avant remplacement et crée une copie de sécurité .before_restore.")
-    add_figure(doc, "captures/07_sauvegarde_restauration.png", "Figure 8 : Écran Sauvegarde et restauration", 15.0)
+    doc.add_heading("2.6 Paramètres et sauvegardes", level=2)
+    doc.add_paragraph("Permet de créer une sauvegarde rapide horodatée de la base SQLite (database/backups/), de télécharger une copie .db vers un support externe, de restaurer une sauvegarde existante (avec contrôle d'intégrité PRAGMA integrity_check et copie de sécurité .before_restore) et de consulter les règles de gestion actives.")
+    add_figure(doc, "captures/07_parametres_sauvegardes.png", "Figure 8 : Paramètres et sauvegardes", 15.4)
 
     out = DOC_DIR / "guide_utilisateur.docx"
     doc.save(out)
@@ -289,34 +288,38 @@ def generate_rapport_projet() -> Path:
     p_top = doc.add_paragraph()
     p_top.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_top.paragraph_format.space_before = Pt(12)
-    r_inst = p_top.add_run("[NOM DE L'ÉTABLISSEMENT — À COMPLÉTER]\n")
-    r_inst.bold = True
-    r_inst.font.size = Pt(13)
-    r_inst.font.color.rgb = NAVY
+    ri = p_top.add_run("[NOM DE L'ÉTABLISSEMENT — À COMPLÉTER]\n")
+    ri.bold = True
+    ri.font.size = Pt(13)
+    ri.font.color.rgb = NAVY
     p_top.add_run("[DÉPARTEMENT / FACULTÉ — À COMPLÉTER]\nBachelor 3 — Spécialité Intelligence Artificielle et Big Data (IABD)").font.size = Pt(10.5)
 
-    p_line = doc.add_paragraph()
-    p_line.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_line.paragraph_format.space_before = Pt(28)
-    r_k = p_line.add_run("RAPPORT DE PROJET DE GESTION DE PROJETS INFORMATIQUES\n")
-    r_k.bold = True
-    r_k.font.size = Pt(12)
-    r_k.font.color.rgb = BLUE
+    p_k = doc.add_paragraph()
+    p_k.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_k.paragraph_format.space_before = Pt(28)
+    rk = p_k.add_run("RAPPORT DE PROJET — GESTION DE PROJETS INFORMATIQUES\n")
+    rk.bold = True
+    rk.font.size = Pt(11.5)
+    rk.font.color.rgb = SAGE
 
     p_title = doc.add_paragraph()
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_title.paragraph_format.space_before = Pt(16)
-    p_title.paragraph_format.space_after = Pt(16)
-    rt = p_title.add_run("CONCEPTION ET DÉVELOPPEMENT D'UNE APPLICATION\nDESKTOP DE GESTION DES ÉTUDIANTS ET DES NOTES")
+    p_title.paragraph_format.space_after = Pt(14)
+    rt = p_title.add_run("CONCEPTION ET DÉVELOPPEMENT D'UNE APPLICATION\nDE GESTION DES ÉTUDIANTS ET DES NOTES")
     rt.bold = True
-    rt.font.size = Pt(19)
+    rt.font.size = Pt(19.5)
     rt.font.color.rgb = NAVY
 
     p_sub = doc.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    rs = p_sub.add_run("Application « GestÉtudiants B3 » — Filières IABD et GL\nMéthodologie conforme au support de cours Gestion_de_projetsv1.pdf (Scrum & 6 activités logicielles)")
+    rs = p_sub.add_run(
+        "Projet « GestÉtudiants B3 » — Filières IABD et GL\n"
+        "Interface minimaliste HTML/CSS/JavaScript • Backend Python & SQLite 3\n"
+        "Méthodologie conforme au support obligatoire Gestion_de_projetsv1.pdf"
+    )
     rs.italic = True
-    rs.font.size = Pt(10.5)
+    rs.font.size = Pt(10.2)
     rs.font.color.rgb = SLATE
 
     add_styled_table(
@@ -325,17 +328,19 @@ def generate_rapport_projet() -> Path:
         [
             ["Établissement", "[À compléter]"],
             ["Étudiante (auteure)", "[Nom et prénom — À compléter]"],
-            ["Formation", "Bachelor 3 — Spécialité IABD"],
+            ["Filière / Niveau", "Bachelor 3 — Spécialité IABD"],
             ["Encadreur / Enseignant", "[Nom de l'encadreur — À compléter]"],
             ["Année académique", "[20XX – 20XX — À compléter]"],
+            ["Support de référence", "Gestion_de_projetsv1.pdf (Saliha Yacoub, CLG, Hiver 2020)"],
             ["Dépôt GitHub", "https://github.com/uwayezuben/gestion-etudiants-b3"],
         ],
-        col_widths=[6.0, 10.2],
+        col_widths=[5.6, 11.2],
+        font_size=9.2,
     )
 
     p_date = doc.add_paragraph()
     p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_date.paragraph_format.space_before = Pt(24)
+    p_date.paragraph_format.space_before = Pt(22)
     p_date.add_run("Décembre 2026").font.color.rgb = SLATE
     doc.add_page_break()
 
@@ -348,35 +353,37 @@ def generate_rapport_projet() -> Path:
 
     doc.add_heading("Résumé", level=1)
     doc.add_paragraph(
-        "Ce rapport présente la démarche complète de conception, de développement, de validation et "
-        "d'évaluation d'une application Desktop intitulée « GestÉtudiants B3 », destinée à la gestion "
-        "des étudiants et de leurs notes pour les filières Bachelor 3 IABD et GL. Le projet s'appuie "
-        "directement sur le support de cours obligatoire « Gestion_de_projetsv1.pdf » (Saliha Yacoub, "
-        "Collège Lionel-Groulx) et suit rigoureusement les six activités de développement logiciel : "
-        "étude préliminaire, analyse fonctionnelle, conception, réalisation technique, mise en place et "
-        "exploitation, puis évaluation post-implantation. Il mobilise également le recueil des besoins, "
-        "les cas d'utilisation UML, les User Stories (INVEST et critères d'acceptation) et le cadre agile Scrum "
-        "(Product Backlog priorisé avec MoSCoW). L'application a été développée en Python (Tkinter/ttk) avec "
-        "persistance locale SQLite 3. Elle applique strictement les règles de gestion validées : matricule "
-        "entier positif unique sans plafond artificiel, quatre unités d'enseignement communes (Gestion de projet "
-        "coeff. 2, Mathématiques coeff. 3, Réseaux coeff. 3, Programmation coeff. 4), barème sur 20 avec deux "
-        "évaluations pondérées à 50 % (Contrôle continu) et 50 % (Examen final), calcul automatique des moyennes "
-        "et sauvegarde sécurisée. Les tests automatisés unitaires et d'intégration confirment le bon fonctionnement "
-        "de l'ensemble des modules livrés."
+        "Ce rapport expose la démarche complète de gestion, d'analyse, de conception, de réalisation, "
+        "de déploiement et d'évaluation de l'application « GestÉtudiants B3 », dédiée à la gestion des "
+        "étudiants et de leurs notes pour les filières Bachelor 3 IABD et GL. La méthodologie respecte "
+        "scrupuleusement le support de cours obligatoire « Gestion_de_projetsv1.pdf » (Saliha Yacoub, "
+        "Collège Lionel-Groulx, cours 420-KBE-LG, Hiver 2020) : les six activités de développement logiciel, "
+        "les techniques de recueil des besoins, la norme IEEE830-1998, la modélisation des cas d'utilisation UML, "
+        "les User Stories (critères INVEST et tests d'acceptation), ainsi que la démarche agile Scrum "
+        "(Sprint zéro, Product Backlog priorisé avec MoSCoW, estimation Planning Poker / Fibonacci et plan "
+        "de release). L'application livrée combine une interface moderne et minimaliste en HTML/CSS/JavaScript "
+        "avec un serveur local Python (bibliothèque standard, sans dépendance externe) et une base de données "
+        "SQLite 3 persistante. Elle applique strictement les règles de gestion validées : matricules entiers "
+        "uniques compris entre 1 et 100 inclus, deux filières (IABD et GL), quatre UE communes (Gestion de "
+        "projet coeff. 2, Mathématiques coeff. 3, Réseaux coeff. 3, Programmation coeff. 4), barème sur 20 "
+        "avec deux évaluations (50 % Contrôle continu et 50 % Examen final), calcul automatique des moyennes "
+        "pondérées, exports CSV/TXT et sauvegarde vérifiée. Les 20 tests automatisés et les tests d'API en "
+        "direct confirment le bon fonctionnement du système livré."
     )
 
     doc.add_heading("Abstract", level=1)
     doc.add_paragraph(
-        "This report details the analysis, design, implementation, testing, deployment, and post-implementation "
-        "evaluation of GestÉtudiants B3, a desktop application built to manage students and grades for the "
-        "IABD and GL Bachelor 3 tracks. The methodology strictly follows the six software development activities "
-        "and agile Scrum practices presented in the mandatory course document Gestion_de_projetsv1.pdf "
-        "(Saliha Yacoub, Collège Lionel-Groulx), including requirements gathering, UML use cases, INVEST user "
-        "stories with acceptance tests, and a MoSCoW-prioritized product backlog. Developed with Python "
-        "(Tkinter/ttk) and SQLite 3, the application enforces validated business rules: unique positive integer "
-        "student IDs with no arbitrary upper limit, four shared courses with configurable coefficients, a 0–20 "
-        "grading scale combining continuous assessment (50%) and final exam (50%), automated weighted averages, "
-        "CSV/TXT exports, and verified hot backups. Automated unit and integration tests validate the delivered system."
+        "This report documents the end-to-end engineering of GestÉtudiants B3, a local student and grade "
+        "management application for Bachelor 3 IABD and GL tracks. The methodology strictly adheres to the "
+        "mandatory course reference Gestion_de_projetsv1.pdf (Saliha Yacoub, Collège Lionel-Groulx, Winter 2020), "
+        "covering the six software development activities, requirements elicitation, IEEE830-1998 quality criteria, "
+        "UML use cases, INVEST user stories with acceptance tests, and agile Scrum artifacts (Sprint 0, MoSCoW "
+        "product backlog, Fibonacci Planning Poker estimates, and release plan). The delivered system features a "
+        "minimalist HTML/CSS/JavaScript interface powered by a zero-dependency Python standard-library HTTP API "
+        "and a persistent SQLite 3 database. It enforces all validated rules: unique integer student IDs from "
+        "1 to 100 inclusive, two tracks (IABD, GL), four shared courses with configurable coefficients, a 0–20 "
+        "grading scale combining 50% continuous assessment and 50% final exam, automated weighted averages, "
+        "CSV/TXT exports, and verified hot backups. All 20 automated tests and live API checks pass."
     )
     doc.add_page_break()
 
@@ -388,37 +395,39 @@ def generate_rapport_projet() -> Path:
     add_bullets(doc, [
         "Figure 1 : Articulation des 6 activités du cours et des itérations Scrum",
         "Figure 2 : Diagramme de cas d'utilisation UML global",
-        "Figure 3 : Modèle Conceptuel de Données (MCD — Merise, hors support)",
+        "Figure 3 : Modèle Conceptuel de Données (MCD — méthode Merise, hors support)",
         "Figure 4 : Modèle Logique de Données (MLD) et schéma relationnel SQLite",
-        "Figure 5 : Diagramme de classes UML (architecture en couches)",
-        "Figure 6 : Diagramme de séquence — Ajout d'un étudiant avec contrôle de doublon",
+        "Figure 5 : Diagramme de classes UML et architecture en couches",
+        "Figure 6 : Diagramme de séquence — Ajout d'un étudiant (matricule 1–100 unique)",
         "Figure 7 : Diagramme de séquence — Enregistrement d'une note et calcul automatique",
         "Figure 8 : Diagramme d'activités — Calcul de moyenne et décision académique",
-        "Figure 9 : Maquettes fonctionnelles (wireframes) des 6 pages principales",
+        "Figure 9 : Maquettes fonctionnelles (wireframes) des 6 rubriques",
         "Figure 10 : Capture réelle — Tableau de bord",
         "Figure 11 : Capture réelle — Gestion des étudiants",
-        "Figure 12 : Capture réelle — Gestion des filières",
-        "Figure 13 : Capture réelle — Gestion des unités d'enseignement",
-        "Figure 14 : Capture réelle — Gestion des notes (par étudiant)",
-        "Figure 15 : Capture réelle — Consultation des résultats (classement général)",
-        "Figure 16 : Capture réelle — Bulletin individuel",
-        "Figure 17 : Capture réelle — Sauvegarde et restauration de la base SQLite",
+        "Figure 12 : Capture réelle — Filières",
+        "Figure 13 : Capture réelle — Unités d'enseignement",
+        "Figure 14 : Capture réelle — Notes (onglet Par étudiant & Bulletin)",
+        "Figure 15 : Capture réelle — Notes (onglet Par UE)",
+        "Figure 16 : Capture réelle — Notes (onglet Classement général)",
+        "Figure 17 : Capture réelle — Paramètres et sauvegardes SQLite",
     ])
 
     doc.add_heading("Liste des tableaux", level=1)
     add_bullets(doc, [
         "Tableau 1 : Vision du projet (modèle Problème / Impact du cours)",
-        "Tableau 2 : Positionnement du produit (Elevator Pitch de Geoffrey Moore)",
-        "Tableau 3 : Analyse comparative des techniques de faisabilité et de périmètre",
-        "Tableau 4 : Besoins fonctionnels synthétisés (critères IEEE830-1998)",
+        "Tableau 2 : Positionnement produit (Elevator Pitch de Geoffrey Moore)",
+        "Tableau 3 : Étude de faisabilité, périmètre et limites",
+        "Tableau 4 : Besoins fonctionnels (critères IEEE830-1998)",
         "Tableau 5 : Besoins non fonctionnels",
         "Tableau 6 : Règles de gestion validées",
-        "Tableau 7 : Fiches descriptives des principaux cas d'utilisation",
-        "Tableau 8 : Product Backlog priorisé (MoSCoW) et estimé (Fibonacci)",
-        "Tableau 9 : Dictionnaire des données SQLite",
-        "Tableau 10 : Choix technologiques et justifications",
-        "Tableau 11 : Synthèse des tests automatisés et résultats réels",
-        "Tableau 12 : Bilan d'évaluation post-implantation (objectifs vs réalisé)",
+        "Tableau 7 : Comparaison User Stories vs Cas d'utilisation (d'après le cours)",
+        "Tableau 8 : Product Backlog priorisé (MoSCoW) et estimé (Planning Poker / Fibonacci)",
+        "Tableau 9 : Plan de release et Sprint zéro",
+        "Tableau 10 : Dictionnaire des données SQLite",
+        "Tableau 11 : Choix technologiques et justifications",
+        "Tableau 12 : Endpoints de l'API REST locale",
+        "Tableau 13 : Suites de tests automatisés exécutées",
+        "Tableau 14 : Bilan d'évaluation post-implantation (objectifs vs réalisé)",
     ])
 
     doc.add_heading("Liste des sigles et abréviations", level=1)
@@ -426,11 +435,13 @@ def generate_rapport_projet() -> Path:
         doc,
         ["Sigle", "Signification"],
         [
+            ["API / REST", "Application Programming Interface / Representational State Transfer"],
             ["BD / SGBD", "Base de données / Système de gestion de base de données"],
             ["CC", "Contrôle continu (devoir / évaluation intermédiaire)"],
             ["CRUD", "Create, Read, Update, Delete (Créer, Lire, Modifier, Supprimer)"],
-            ["CSV", "Comma-Separated Values (fichier tabulaire importable dans Excel)"],
+            ["CSV", "Comma-Separated Values (export tabulaire compatible Excel)"],
             ["GL", "Génie Logiciel"],
+            ["HTML / CSS / JS", "HyperText Markup Language / Cascading Style Sheets / JavaScript"],
             ["IABD", "Intelligence Artificielle et Big Data"],
             ["IEEE", "Institute of Electrical and Electronics Engineers (norme IEEE830-1998)"],
             ["INVEST", "Independent, Negotiable, Valuable, Estimable, Small, Testable"],
@@ -442,279 +453,293 @@ def generate_rapport_projet() -> Path:
             ["UE", "Unité d'enseignement"],
             ["UML", "Unified Modeling Language"],
         ],
-        col_widths=[3.6, 12.6],
+        col_widths=[3.8, 13.0],
     )
     doc.add_page_break()
 
     # ===================== INTRODUCTION GÉNÉRALE =====================
     doc.add_heading("Introduction générale", level=1)
     doc.add_paragraph(
-        "Dans un établissement d'enseignement supérieur, le suivi administratif et pédagogique des "
-        "étudiants — inscription, affectation par filière, enregistrement des évaluations et calcul "
-        "des moyennes — constitue une activité critique. Lorsqu'elle repose sur des feuilles papier "
-        "ou des fichiers tableurs dispersés, cette gestion expose l'équipe pédagogique à des doublons, "
-        "des erreurs de saisie, des pertes de données et une perte de temps considérable lors des "
-        "délibérations."
+        "La gestion des inscriptions étudiantes, des filières, des unités d'enseignement et des notes "
+        "constitue une activité essentielle au sein d'une formation de Bachelor 3. Lorsque ces données "
+        "sont gérées sur papier ou dans des tableurs isolés, les risques d'erreurs humaines — doublons "
+        "de matricules, notes hors barème, formules de moyenne corrompues ou pertes de fichiers — "
+        "ralentissent fortement le suivi pédagogique."
     )
     doc.add_paragraph(
-        "Le présent projet, réalisé au niveau Bachelor 3 (spécialité IABD), a pour ambition de "
-        "concevoir et livrer une application Desktop complète, fiable et simple à prendre en main, "
-        "dédiée à la gestion des étudiants et des notes des filières IABD et GL. Conformément aux "
-        "exigences pédagogiques, l'ensemble du travail suit la structure et la terminologie du "
-        "support obligatoire « Gestion_de_projetsv1.pdf » (Saliha Yacoub, Collège Lionel-Groulx, "
-        "cours 420-KBE-LG, Hiver 2020)."
+        "Ce projet vise à concevoir, développer et évaluer « GestÉtudiants B3 », une application locale "
+        "simple, moderne et fiable permettant de gérer les étudiants des filières IABD et GL ainsi que "
+        "leurs notes dans quatre unités d'enseignement communes. L'ensemble de la démarche respecte "
+        "les définitions (processus de développement, artéfact, système logiciel, projet vs produit) et "
+        "les six activités présentées dans le support obligatoire « Gestion_de_projetsv1.pdf » "
+        "(Saliha Yacoub, Collège Lionel-Groulx, cours 420-KBE-LG, Hiver 2020)."
     )
     add_callout(
         doc,
-        "Distinction explicite entre le support de cours et les compléments techniques",
-        "Les notions suivantes proviennent directement de Gestion_de_projetsv1.pdf : les six activités "
-        "de développement logiciel, la vision produit et l'elevator pitch de Geoffrey Moore, les techniques "
-        "de recueil des besoins, la norme IEEE830-1998, les cas d'utilisation UML, les User Stories (INVEST "
-        "et tests d'acceptation), les principes Agiles/Scrum, le Product Backlog, MoSCoW, le Planning Poker "
-        "(Fibonacci) et le Sprint zéro.\n"
-        "Les éléments suivants sont des compléments extérieurs au support, clairement identifiés comme tels : "
-        "la modélisation Merise (MCD/MLD), les diagrammes UML de classes/séquences/activités détaillés, le choix "
-        "technique Python/Tkinter/SQLite/PyInstaller et l'échelle académique des mentions."
+        "Distinction explicite : notions du support de cours vs compléments extérieurs",
+        "• Notions provenant directement de Gestion_de_projetsv1.pdf : les 6 activités de développement logiciel "
+        "(p. 5–8), la comparaison Cascade / Processus Unifié / Agile (p. 8–10), le Manifeste Agile (p. 28–29), "
+        "la vision produit et l'exercice de l'ascenseur de Geoffrey Moore (p. 12, 37–38), les techniques de "
+        "recueil des besoins (p. 13–14), la norme IEEE830-1998 (p. 15–16), les cas d'utilisation UML et leurs "
+        "fiches descriptives (p. 16–21), les User Stories, propriétés INVEST et tests d'acceptation (p. 21–27), "
+        "Scrum (PO, SM, Product Backlog, Sprint, Release, MoSCoW, Planning Poker / Fibonacci, Sprint zéro — p. 32–47).\n"
+        "• Compléments extérieurs au support (explicitement signalés) : modélisation Merise (MCD/MLD), "
+        "diagrammes UML de classes/séquences/activités détaillés, stack technique HTML/CSS/JS + Python stdlib "
+        "+ SQLite 3, et barème académique des mentions.",
+        fill_hex=BEIGE_HEX,
     )
-    add_figure(doc, "autres/cycle_6_activites_scrum.png", "Figure 1 : Articulation des 6 activités du cours et des itérations Scrum", 15.8)
+    add_figure(doc, "autres/cycle_6_activites_scrum.png", "Figure 1 : Articulation des 6 activités du cours et des itérations Scrum", 16.0)
 
     # ===================== ÉTAPE 1 =====================
     doc.add_heading("1. Étude préliminaire ou étude des besoins (Activité 1)", level=1)
     doc.add_paragraph(
-        "Selon le support Gestion_de_projetsv1.pdf (p. 5), l'étude préliminaire a pour objectifs de "
-        "clarifier la demande du client, d'évaluer la faisabilité du projet et de fournir les éléments "
-        "nécessaires à la prise de décision. Elle comporte quatre tâches : planification de l'étude, "
-        "clarification de la demande, évaluation de la faisabilité et préparation du rapport."
+        "Conformément au cours (p. 5), l'étude préliminaire clarifie la demande du client, évalue la "
+        "faisabilité du projet et éclaire la prise de décision avant d'engager la réalisation. Elle suit "
+        "quatre tâches : planification, clarification de la demande, évaluation de la faisabilité et "
+        "présentation du rapport préliminaire."
     )
 
-    doc.add_heading("1.1 Contexte et situation actuelle", level=2)
+    doc.add_heading("1.1 Contexte, situation actuelle et difficultés rencontrées", level=2)
     doc.add_paragraph(
-        "Dans le cadre de la formation Bachelor 3 regroupant deux filières — IABD (Intelligence Artificielle "
-        "et Big Data) et GL (Génie Logiciel) —, quatre unités d'enseignement communes sont évaluées : "
-        "Gestion de projet, Mathématiques, Réseaux et Programmation. En l'absence d'un outil centralisé "
-        "léger, le suivi repose souvent sur des listes manuelles ou des classeurs bureautiques séparés, "
-        "ce qui engendre plusieurs difficultés :"
+        "Dans le cadre d'une promotion de Bachelor 3 composée des filières IABD (Intelligence Artificielle "
+        "et Big Data) et GL (Génie Logiciel), quatre unités d'enseignement communes sont enseignées et "
+        "évaluées : Gestion de projet, Mathématiques, Réseaux et Programmation. La gestion traditionnelle "
+        "par fiches papier ou classeurs dispersés entraîne plusieurs difficultés majeures :"
     )
     add_bullets(doc, [
-        "Risque élevé de doublons sur les numéros de matricule et d'incohérences sur les filières.",
-        "Saisies manuelles répétitives des notes CC et Examen, avec possibilité d'erreurs hors barème (ex. 22/20).",
-        "Calculs manuels ou formules tableur fragiles lors de la pondération des coefficients des UE.",
-        "Temps important requis pour retrouver le relevé individuel d'un étudiant ou filtrer par filière.",
-        "Absence de mécanisme structuré de sauvegarde et de vérification d'intégrité des données.",
+        "Absence de contrôle automatique sur les matricules (risques de doublons ou de numéros invalides).",
+        "Erreurs de saisie sur les notes (valeurs négatives, supérieures à 20 ou oubli de pondération).",
+        "Calculs manuels répétitifs lors de l'application des coefficients des UE et de la pondération CC/Examen.",
+        "Recherche et filtrage lents lorsqu'il faut retrouver un étudiant ou isoler une filière.",
+        "Absence de sauvegarde structurée et vérifiée des données.",
     ])
 
-    doc.add_heading("1.2 Problématique", level=2)
+    doc.add_heading("1.2 Problématique, objectifs et intérêt du projet", level=2)
     doc.add_paragraph(
-        "Comment concevoir et mettre en œuvre une application Desktop simple, fiable, hors ligne et "
-        "maintenable permettant de centraliser la gestion des étudiants des filières IABD et GL ainsi "
-        "que leurs notes dans les quatre UE communes, tout en garantissant l'intégrité des données et "
-        "l'automatisation exacte du calcul des moyennes ?"
+        "Problématique : comment concevoir une application simple, fiable, hors ligne et ergonomique "
+        "permettant de gérer de façon centralisée les étudiants des filières IABD et GL ainsi que leurs "
+        "notes dans les quatre UE communes, tout en garantissant l'unicité des matricules (1 à 100) et "
+        "l'exactitude automatique des calculs ?"
     )
-
-    doc.add_heading("1.3 Objectifs du projet et intérêt", level=2)
     doc.add_paragraph(
-        "Objectif général : fournir un logiciel Desktop complet, ergonomique et persistant assurant "
-        "la gestion des étudiants, des filières, des UE, des notes et des résultats de niveau Bachelor 3."
+        "Objectif général : livrer un système logiciel complet, persistant et facile à prendre en main, "
+        "couvrant la gestion des étudiants, filières, UE, notes, moyennes et sauvegardes."
     )
     add_bullets(doc, [
-        "Centraliser les dossiers étudiants (matricule unique entier positif, nom, sexe, filière IABD/GL).",
-        "Permettre la gestion dynamique des filières et des 4 UE communes (avec coefficients modifiables).",
-        "Fiabiliser la saisie des deux évaluations par UE (CC 50 % et Examen 50 % sur 20).",
-        "Automatiser le calcul des moyennes par UE, des moyennes générales pondérées, des mentions et des décisions.",
-        "Faciliter la recherche, le filtrage, l'exportation (CSV/TXT) et la sauvegarde/restauration SQLite.",
+        "Objectif spécifique 1 : enregistrer, modifier, rechercher, filtrer et supprimer les étudiants (matricules entiers uniques de 1 à 100 inclus).",
+        "Objectif spécifique 2 : gérer les deux filières (IABD, GL) et les quatre UE communes avec coefficients modifiables.",
+        "Objectif spécifique 3 : saisir et modifier les notes CC (50 %) et Examen (50 %) sur 20, avec validation stricte.",
+        "Objectif spécifique 4 : calculer automatiquement les moyennes par UE, moyennes générales pondérées, mentions et décisions.",
+        "Objectif spécifique 5 : offrir un tableau de bord clair, des exports (CSV/TXT) et un mécanisme de sauvegarde/restauration vérifié.",
     ])
     doc.add_paragraph(
-        "Intérêt : sur le plan pédagogique, ce projet permet à une étudiante B3 IABD d'appliquer "
-        "concrètement l'ensemble du processus de génie logiciel étudié en cours. Sur le plan pratique, "
-        "il offre un outil immédiatement utilisable sans infrastructure serveur coûteuse."
+        "Intérêt : sur le plan académique, le projet permet d'appliquer concrètement le processus complet "
+        "de génie logiciel enseigné en Bachelor 3. Sur le plan opérationnel, il fournit un outil léger, "
+        "gratuit et immédiatement exploitable sans serveur externe."
     )
 
-    doc.add_heading("1.4 Vision du projet (approche du support de cours)", level=2)
-    doc.add_paragraph("Le cours propose (pp. 12 et 37–38) de formaliser la vision selon le modèle Problème/Impact et l'exercice de l'ascenseur (Elevator Pitch) de Geoffrey Moore :")
+    doc.add_heading("1.3 Vision du produit (modèle du support de cours)", level=2)
+    doc.add_paragraph("Le chapitre 5 du support (p. 37–38) recommande de formaliser la vision avant de constituer le backlog :")
     add_styled_table(
         doc,
-        ["Élément", "Application au projet GestÉtudiants B3"],
+        ["Élément", "Application à GestÉtudiants B3"],
         [
-            ["Le problème de", "La gestion dispersée et manuelle des listes d'étudiants et des notes (CC/Examen) dans les filières IABD et GL"],
+            ["Le problème de", "La gestion manuelle et dispersée des étudiants (IABD, GL) et de leurs notes CC/Examen"],
             ["Affecte", "Le gestionnaire de scolarité / responsable pédagogique et indirectement les étudiants"],
-            ["Il en résulte", "Des doublons de matricules, des erreurs de calcul de moyennes pondérées et des pertes de temps"],
-            ["Une solution réussie permettrait de", "Centraliser les données, automatiser les moyennes fiables et sauvegarder la base en un clic"],
+            ["Il en résulte", "Des doublons de matricules, des erreurs de calcul pondéré et des pertes de temps"],
+            ["Une solution réussie permettrait de", "Centraliser les dossiers, garantir l'intégrité SQLite et automatiser moyennes et sauvegardes"],
         ],
-        col_widths=[5.0, 11.2],
+        col_widths=[5.2, 11.6],
     )
     add_styled_table(
         doc,
         ["Rubrique (Geoffrey Moore)", "Formulation"],
         [
-            ["Pour", "Le gestionnaire de scolarité / administrateur pédagogique de la promotion B3 (IABD & GL)"],
-            ["Qui", "Souhaite éviter les erreurs manuelles, doublons et calculs fastidieux sur tableurs"],
-            ["Nom du produit", "GestÉtudiants B3 est une application Desktop locale"],
-            ["Qui permet", "De gérer les étudiants, filières, UE, notes (50 % CC / 50 % Examen) et résultats pondérés"],
-            ["À la différence de", "La gestion papier ou des fichiers Excel non contraints"],
-            ["Notre produit", "Garantit l'intégrité relationnelle SQLite, recalcule instantanément les moyennes et intègre une sauvegarde vérifiée."],
+            ["Pour", "Le gestionnaire de scolarité / administrateur pédagogique B3 (IABD & GL)"],
+            ["Qui", "Est confronté aux erreurs, doublons et lourdeurs des tableurs classiques"],
+            ["Nom du produit", "GestÉtudiants B3 est une application locale à interface HTML/CSS moderne"],
+            ["Qui permet", "De gérer étudiants, filières, UE, notes (50 % CC / 50 % Examen) et résultats"],
+            ["À la différence de", "La gestion papier ou des fichiers Excel sans contraintes d'intégrité"],
+            ["Notre produit", "Impose les matricules uniques 1–100, recalcule instantanément les moyennes et sauvegarde la BD SQLite."],
         ],
-        col_widths=[5.0, 11.2],
+        col_widths=[5.2, 11.6],
     )
 
-    doc.add_heading("1.5 Utilisateurs concernés et solution envisagée", level=2)
+    doc.add_heading("1.4 Utilisateurs concernés, solution envisagée et faisabilité", level=2)
     doc.add_paragraph(
-        "Un seul utilisateur opérationnel interagit directement avec l'application Desktop monoposte : "
-        "le gestionnaire de scolarité (ou administrateur pédagogique). Conformément à la consigne de "
-        "ne pas inventer de rôles inutiles, aucun portail étudiant ou enseignant multi-comptes n'a été créé. "
-        "La solution retenue est une application autonome Python + Tkinter/ttk + SQLite 3, ne nécessitant "
-        "ni serveur de base de données ni connexion Internet."
+        "Un unique acteur opérationnel utilise directement le système : le gestionnaire de scolarité "
+        "(ou administrateur pédagogique). Aucun rôle secondaire superflu n'a été inventé. La solution "
+        "retenue repose sur un serveur local Python (bibliothèque standard) couplé à une base SQLite 3 "
+        "et à une interface minimaliste HTML/CSS/JavaScript accessible localement sans Internet."
     )
-
-    doc.add_heading("1.6 Étude de faisabilité, périmètre et limites", level=2)
     add_styled_table(
         doc,
-        ["Dimension", "Analyse", "Conclusion"],
+        ["Axe", "Analyse", "Verdict"],
         [
-            ["Technique", "Python, Tkinter et SQLite sont matures, légers, gratuits et parfaitement adaptés à une application Desktop monoposte.", "Faisable"],
-            ["Organisationnelle", "Interface française intuitive structurée en 7 modules accessibles via un menu latéral fixe ; prise en main rapide sans formation lourde.", "Faisable"],
-            ["Économique", "Outils 100 % open source (coût de licence nul) ; fonctionne sur tout PC Windows standard sans serveur dédié.", "Rentable / Faisable"],
-            ["Périmètre inclus", "Gestion étudiants, filières (IABD/GL), 4 UE communes, notes CC/Examen (/20), moyennes pondérées, classement, bulletin, exports CSV/TXT, sauvegarde/restauration.", "Inclus en v1.0"],
-            ["Hors périmètre (limites)", "Authentification multi-utilisateurs, accès réseau multi-postes, gestion des emplois du temps/absences, portail Web étudiant.", "Exclu de la v1.0"],
+            ["Faisabilité technique", "Python stdlib + SQLite + HTML/CSS/JS : technologies matures, sans dépendance externe, démarrage en moins d'une seconde.", "Faisable"],
+            ["Faisabilité organisationnelle", "Six rubriques claires (Tableau de bord, Étudiants, Filières, UE, Notes, Paramètres) ; prise en main immédiate.", "Faisable"],
+            ["Faisabilité économique", "Coût de licence nul (100 % open source / natif). Fonctionne sur tout ordinateur standard.", "Rentable"],
+            ["Périmètre inclus", "CRUD étudiants (matricule 1–100), filières IABD/GL, 4 UE communes, notes CC/Examen (/20), moyennes, classement, bulletins, exports CSV/TXT, sauvegarde/restauration.", "Inclus v1.0"],
+            ["Limites / Hors périmètre", "Authentification multi-utilisateurs, accès réseau multi-postes, gestion des absences/emplois du temps, portail étudiant distant.", "Exclu v1.0"],
         ],
-        col_widths=[3.4, 9.8, 3.0],
+        col_widths=[3.6, 10.6, 2.6],
     )
 
     # ===================== ÉTAPE 2 =====================
     doc.add_heading("2. Analyse fonctionnelle ou modèle d'analyse (Activité 2)", level=1)
     doc.add_paragraph(
-        "Comme le souligne le support Gestion_de_projetsv1.pdf (p. 5), l'analyse répond à la question "
-        "« QUOI ? » (ce que le produit doit faire) sans préjuger du « COMMENT ? » technique."
+        "Selon Gestion_de_projetsv1.pdf (p. 5), l'analyse répond à la question « QUOI ? » (ce que le "
+        "système doit faire), indépendamment des détails d'implémentation technique."
     )
 
     doc.add_heading("2.1 Acteur et techniques de recueil des besoins", level=2)
     doc.add_paragraph(
-        "Acteur principal : Gestionnaire de scolarité / Administrateur pédagogique (saisit, consulte, "
-        "modifie, supprime les données, calcule les résultats et assure les sauvegardes). "
-        "Techniques de recueil du cours (pp. 13–14) mobilisées :"
+        "Acteur : Gestionnaire de scolarité / Administrateur pédagogique (fréquence : quotidienne en période "
+        "d'inscriptions et d'évaluations ; niveau informatique : utilisateur standard). Techniques de recueil "
+        "du support (p. 13–14) mobilisées :"
     )
     add_bullets(doc, [
-        "Interview structurée (cadrage réalisé avec l'étudiante porteuse du projet) : a permis de valider précisément la règle de matricule (entier positif sans plafond), le barème /20, les 2 évaluations (50 % CC / 50 % Examen) et les coefficients des 4 UE.",
-        "Analyse de l'existant : examen des pratiques classiques (feuilles et tableurs) pour cibler les contrôles anti-doublons et les calculs automatisés.",
-        "Brainstorming : identification rapide des écrans essentiels (tableau de bord, étudiants, filières, UE, notes, résultats, sauvegarde).",
+        "Interview structurée (avec l'étudiante porteuse du projet) : a permis d'arrêter formellement la plage des matricules (1 à 100 inclus), le barème /20, les deux évaluations (50 % CC / 50 % Examen), les coefficients initiaux et les choix esthétiques minimalistes.",
+        "Analyse de l'existant : examen des limites des feuilles et tableurs manuels (doublons, erreurs hors barème, formules cassées).",
+        "Brainstorming : identification et regroupement des fonctionnalités essentielles en 6 rubriques cohérentes.",
     ])
     doc.add_paragraph(
-        "Note : le questionnaire et l'observation in situ n'ont pas été déployés en raison de la taille réduite "
-        "du projet académique monoposte, conformément au principe de proportionnalité."
+        "Les techniques du questionnaire et de l'observation in situ n'ont pas été retenues car le "
+        "projet cible un seul opérateur pédagogique dans un cadre académique monoposte."
     )
 
-    doc.add_heading("2.2 Besoins fonctionnels (référentiel IEEE830-1998)", level=2)
-    doc.add_paragraph("Chaque exigence respecte les critères de la norme IEEE830-1998 cités dans le cours (pp. 15–16 : claire, concise, non ambiguë, vérifiable, identifiable de manière unique, modifiable, réaliste) :")
+    doc.add_heading("2.2 Besoins fonctionnels (norme IEEE830-1998) et non fonctionnels", level=2)
     add_styled_table(
         doc,
-        ["ID", "Domaine", "Exigence fonctionnelle"],
+        ["ID", "Domaine", "Exigence (claire, non ambiguë, vérifiable, identifiable — IEEE830-1998)"],
         [
-            ["BF01", "Étudiants", "Ajouter un étudiant avec matricule entier positif unique, nom, sexe (Masculin/Féminin) et filière."],
-            ["BF02", "Étudiants", "Modifier les informations d'un étudiant existant tout en préservant l'unicité du matricule."],
-            ["BF03", "Étudiants", "Supprimer un étudiant après confirmation explicite (suppression en cascade de ses notes)."],
-            ["BF04", "Étudiants", "Afficher, rechercher (par matricule ou nom) et filtrer la liste des étudiants par filière."],
-            ["BF05", "Filières", "Consulter, ajouter, modifier et supprimer les filières (IABD et GL préconfigurées)."],
-            ["BF06", "UE", "Gérer les 4 UE communes (GP, Mathématiques, Réseaux, Programmation) et modifier leurs coefficients."],
-            ["BF07", "Notes", "Enregistrer et modifier les deux notes (CC et Examen sur 20) par étudiant ou par UE."],
-            ["BF08", "Calculs", "Calculer automatiquement la moyenne de chaque UE (50 % CC + 50 % Examen) et la moyenne générale pondérée."],
-            ["BF09", "Résultats", "Consulter le classement général filtrable par filière, les bulletins individuels et exporter en CSV/TXT."],
-            ["BF10", "Pilotage", "Visualiser un tableau de bord synthétique (KPI, moyennes par UE, répartition, Top 5)."],
-            ["BF11", "Sécurité", "Sauvegarder à chaud et restaurer la base SQLite après contrôle d'intégrité."],
+            ["BF01", "Étudiants", "Le système permet d'ajouter un étudiant avec matricule entier unique (1 à 100), nom, sexe et filière."],
+            ["BF02", "Étudiants", "Le système permet de modifier un étudiant existant tout en garantissant l'unicité et la plage 1–100."],
+            ["BF03", "Étudiants", "Le système permet de supprimer un étudiant après confirmation explicite (cascade sur ses notes)."],
+            ["BF04", "Étudiants", "Le système permet de rechercher un étudiant (matricule ou nom) et de filtrer par filière (IABD/GL)."],
+            ["BF05", "Filières", "Le système gère les deux filières IABD et GL (consultation, ajout, modification, suppression protégée)."],
+            ["BF06", "UE", "Le système gère les 4 UE communes (GP, Mathématiques, Réseaux, Programmation) et leurs coefficients."],
+            ["BF07", "Notes", "Le système permet d'enregistrer et modifier les notes CC et Examen (/20) par étudiant et par UE."],
+            ["BF08", "Calculs", "Le système calcule automatiquement la moyenne UE (50 % CC + 50 % Examen) et la moyenne générale pondérée."],
+            ["BF09", "Résultats", "Le système affiche le classement général filtrable, le bulletin individuel et permet l'export CSV / TXT."],
+            ["BF10", "Pilotage", "Le système affiche un tableau de bord synthétique (total, IABD, GL, UE, moyennes, réussite, Top 5)."],
+            ["BF11", "Sécurité", "Le système assure la sauvegarde à chaud, le téléchargement et la restauration vérifiée de SQLite."],
         ],
-        col_widths=[1.4, 2.5, 12.3],
+        col_widths=[1.4, 2.4, 13.0],
     )
-
-    doc.add_heading("2.3 Besoins non fonctionnels", level=2)
     add_styled_table(
         doc,
-        ["Catégorie", "Exigence attendue"],
+        ["Catégorie", "Exigence non fonctionnelle"],
         [
-            ["Facilité d'utilisation", "Navigation claire par menu latéral, messages d'erreur explicites en français, confirmations avant suppression."],
-            ["Sécurité / Intégrité", "Contraintes SQLite actives (UNIQUE, CHECK, FOREIGN KEY), requêtes paramétrées empêchant l'injection SQL."],
-            ["Fiabilité", "Validation stricte côté modèle ET côté base ; aucune donnée stockée uniquement en mémoire."],
-            ["Rapidité", "Index SQLite sur les colonnes clés ; chargement et filtrage quasi instantanés pour des promotions de plusieurs centaines d'étudiants."],
-            ["Maintenabilité", "Code structuré en couches (database, models, controllers, views) et documenté."],
-            ["Sauvegarde", "Copie transactionnelle via l'API backup de SQLite et restauration vérifiée par PRAGMA integrity_check."],
+            ["Facilité d'utilisation", "Design minimaliste, espaces généreux, palette douce, messages d'erreur clairs en français."],
+            ["Sécurité / Intégrité", "Contraintes SQLite (UNIQUE, CHECK 1–100, CHECK 0–20, FOREIGN KEY), requêtes SQL paramétrées."],
+            ["Fiabilité", "Triple validation (interface JS, modèle Python, contraintes SQLite) ; zéro donnée uniquement en mémoire."],
+            ["Rapidité", "Démarrage local instantané (< 1 s), index SQLite sur les colonnes de recherche et de jointure."],
+            ["Maintenabilité", "Architecture modulaire séparant données, modèles, contrôleurs, API HTTP et interface HTML/CSS/JS."],
+            ["Sauvegarde", "Cliché transactionnel via sqlite3.backup() et vérification PRAGMA integrity_check avant restauration."],
         ],
-        col_widths=[4.0, 12.2],
+        col_widths=[3.8, 13.0],
     )
 
-    doc.add_heading("2.4 Règles de gestion validées", level=2)
+    doc.add_heading("2.3 Règles de gestion validées", level=2)
     add_styled_table(
         doc,
-        ["Code", "Règle de gestion"],
+        ["Code", "Règle métier"],
         [
-            ["RG01", "Les filières initiales sont IABD et GL. Les UE sont communes aux deux filières."],
-            ["RG02", "Le matricule est un entier strictement positif (>= 1), unique, sans limite supérieure arbitraire."],
-            ["RG03", "Tous les champs d'un étudiant (matricule, nom, sexe, filière) sont obligatoires."],
-            ["RG04", "Le sexe accepte exclusivement les valeurs « Masculin » ou « Féminin »."],
-            ["RG05", "Chaque étudiant possède au plus une fiche de notes par UE (couple étudiant/UE unique)."],
-            ["RG06", "Chaque note (CC ou Examen) est un réel compris entre 0 et 20 inclus."],
-            ["RG07", "Moyenne UE = 0,50 × note_cc + 0,50 × note_examen dès que les deux notes sont renseignées (sinon « En attente »)."],
-            ["RG08", "Une UE est « Validée » si moyenne UE >= 10/20, « Non validée » si < 10/20."],
-            ["RG09", "Coefficients initiaux : Gestion de projet (2), Mathématiques (3), Réseaux (3), Programmation (4) — total 12, modifiables."],
-            ["RG10", "Moyenne générale pondérée = ∑(moyenne_ue × coeff_ue) / ∑(coeff_ue) sur les UE complètes."],
-            ["RG11", "Décision finale : « Admis(e) » si 4/4 UE évaluées et moy >= 10, « Ajourné(e) » si < 10, « Partiel » sinon."],
-            ["RG12", "Mentions (complément hors support) : Très bien (>=16), Bien (>=14), Assez bien (>=12), Passable (>=10), Insuffisant (<10)."],
+            ["RG01", "Deux filières initiales : IABD et GL. Les unités d'enseignement sont communes aux deux filières."],
+            ["RG02", "Le matricule est exclusivement un nombre entier compris entre 1 et 100 inclus (aucun 0, négatif, décimal ou > 100)."],
+            ["RG03", "Chaque matricule est unique : deux étudiants ne peuvent jamais partager le même matricule."],
+            ["RG04", "Les champs matricule, nom, sexe et filière sont obligatoires."],
+            ["RG05", "Le sexe accepte uniquement les valeurs « Masculin » ou « Féminin »."],
+            ["RG06", "Un couple (étudiant, UE) possède au plus une fiche de notes (CC et Examen)."],
+            ["RG07", "Chaque note est un nombre réel compris entre 0 et 20 inclus."],
+            ["RG08", "Moyenne UE = 0,50 × note_cc + 0,50 × note_examen lorsque les deux notes sont renseignées (sinon « En attente »)."],
+            ["RG09", "Une UE est « Validée » si moyenne UE >= 10/20, « Non validée » si < 10/20."],
+            ["RG10", "Coefficients initiaux (modifiables) : Gestion de projet (2), Mathématiques (3), Réseaux (3), Programmation (4) — total 12."],
+            ["RG11", "Moyenne générale pondérée = ∑(moyenne_ue × coeff_ue) / ∑(coeff_ue) sur les UE complètes."],
+            ["RG12", "Décision : « Admis(e) » (4/4 évaluées et moy >= 10), « Ajourné(e) » (< 10), « Partiel » sinon. Mentions : TB >=16, B >=14, AB >=12, Passable >=10, Insuffisant <10 (complément hors support)."],
         ],
-        col_widths=[1.8, 14.4],
+        col_widths=[1.6, 15.2],
     )
 
-    doc.add_heading("2.5 Modélisation fonctionnelle : Cas d'utilisation UML", level=2)
-    doc.add_paragraph("Représentation UML conforme au cours (pp. 16–20), incluant les relations «include» et «extend» :")
+    doc.add_heading("2.4 Modélisation par cas d'utilisation UML", level=2)
     add_figure(doc, "cas_utilisation/use_case_global.png", "Figure 2 : Diagramme de cas d'utilisation UML global", 15.8)
 
+    doc.add_heading("Fiches descriptives des principaux cas d'utilisation (format du cours, p. 20–21)", level=3)
     add_styled_table(
         doc,
-        ["Cas d'utilisation", "Acteur / Préconditions", "Scénario nominal (résumé)", "Exceptions / Postconditions"],
+        ["Cas / Sommaire", "Préconditions", "Scénario nominal (Acteur ↔ Système)", "Alternatifs / Erreurs & Postconditions"],
         [
-            ["CU01 — Ajouter un étudiant", "Gestionnaire. Base SQLite disponible, filières existantes.", "1. Saisit matricule, nom, sexe, filière. 2. Le système valide les champs et l'unicité. 3. Insertion en BD et rafraîchissement.", "Doublon ou matricule <= 0 : message d'erreur clair. Post : étudiant persisté."],
-            ["CU02 — Modifier / Supprimer un étudiant", "Gestionnaire. Étudiant sélectionné dans la liste.", "Modification : contrôle unicité + UPDATE. Suppression : boîte de confirmation + DELETE (cascade des notes).", "Annulation si l'utilisateur refuse la confirmation. Post : BD cohérente."],
-            ["CU03 — Enregistrer une note", "Gestionnaire. Étudiant et UE existants.", "1. Sélectionne étudiant & UE. 2. Saisit CC et/ou Examen. 3. Validation [0 ; 20]. 4. Enregistrement (UPSERT) et recalcul automatique.", "Note hors borne ou non numérique : refus. Post : moyenne UE et générale à jour."],
-            ["CU04 — Consulter résultats & bulletin", "Gestionnaire. Étudiants inscrits.", "1. Choisit filtre filière ou étudiant. 2. Le système calcule rang, moyenne pondérée, mention et décision. 3. Export CSV/TXT optionnel.", "Si UE incomplètes : décision « Partiel ». Post : affichage exact."],
-            ["CU05 — Sauvegarder / Restaurer la BD", "Gestionnaire. Base active.", "Sauvegarde : backup transactionnel horodaté. Restauration : contrôle d'intégrité, copie .before_restore, remplacement.", "Fichier corrompu ou incompatible : restauration bloquée."],
+            ["CU01 : Ajouter un étudiant\nActeur : Gestionnaire\nv1.0 — 30/12/2026", "Application lancée, base SQLite disponible, filières IABD/GL présentes.", "1. A ouvre Étudiants > Ajouter.\n2. A saisit matricule (1–100), nom, sexe, filière.\n3. S valide en JS puis en Python (Etudiant.valider()).\n4. S insère en SQLite.\n5. S rafraîchit le tableau.", "A1 : matricule = 0, négatif, décimal ou > 100 → message explicite.\nA2 : doublon → HTTP 400.\nPost : étudiant persisté en BD."],
+            ["CU02 : Modifier / Supprimer un étudiant\nActeur : Gestionnaire", "Étudiant existant sélectionné.", "Modif. : modale pré-remplie → validation → UPDATE.\nSuppr. : clic corbeille → confirmation modale → DELETE (cascade notes).", "A1 : annulation dans la confirmation → aucune suppression.\nPost : intégrité SQLite préservée."],
+            ["CU03 : Enregistrer une note\nActeur : Gestionnaire", "Étudiant et UE existants.", "1. A choisit l'onglet Par étudiant ou Par UE.\n2. A saisit CC et/ou Examen.\n3. S contrôle [0 ; 20] puis UPSERT.\n4. S recalcule moyenne UE, statut et moyenne générale.", "A1 : note hors [0 ; 20] ou non numérique → refus explicite.\nPost : moyennes instantanément à jour."],
+            ["CU04 : Consulter résultats & exporter\nActeur : Gestionnaire", "Au moins un étudiant inscrit.", "1. A ouvre Notes > Classement ou Bulletin.\n2. S calcule rang, moyenne pondérée, mention et décision.\n3. A exporte en CSV (Excel) ou .txt.", "A1 : UE incomplètes → statut « Partiel ».\nPost : fichier téléchargé sans erreur."],
+            ["CU05 : Sauvegarder / Restaurer la BD\nActeur : Gestionnaire", "Base gestion_etudiants.db active.", "Sauvegarde : sqlite3.backup() horodaté dans backups/.\nRestauration : contrôle PRAGMA integrity_check, copie .before_restore, remplacement.", "A1 : sauvegarde corrompue ou incompatible → restauration bloquée.\nPost : base saine."],
         ],
-        col_widths=[3.2, 3.2, 5.4, 4.4],
+        col_widths=[3.4, 2.7, 5.8, 4.9],
+        font_size=8.1,
     )
 
-    doc.add_heading("2.6 User Stories (INVEST), critères d'acceptation et Product Backlog (Scrum)", level=2)
+    doc.add_heading("2.5 User Stories (INVEST), comparaison Use Case / User Story et Product Backlog (Scrum)", level=2)
     doc.add_paragraph(
-        "Conformément au cours (pp. 21–26 et 39–43), les besoins sont également décomposés en User Stories "
-        "respectant le format « En tant que / Je veux / Afin de » et les critères INVEST, priorisées selon "
-        "la méthode MoSCoW (Must, Should, Could, Won't) et estimées selon la suite de Fibonacci (Planning Poker)."
+        "Conformément au cours (p. 21–27), les besoins sont formulés en User Stories respectant les "
+        "propriétés INVEST (Indépendante, Négociable, Valuable, Estimée, Suffisamment petite, Testable) "
+        "et complétées par des critères d'acceptation (Étant donné / Quand / Alors)."
     )
     add_styled_table(
         doc,
-        ["ID", "User Story", "Critère d'acceptation (Étant donné / Quand / Alors)", "MoSCoW", "Pts", "Sprint"],
+        ["Critère (cours p. 27)", "User Story", "Cas d'utilisation (Use Case)"],
         [
-            ["US01", "En tant que gestionnaire, je veux ajouter un étudiant afin de constituer la liste officielle.", "Étant donné un matricule 101 libre, quand j'enregistre Alice (IABD), alors elle apparaît en liste et survit au redémarrage.", "M", "3", "S1"],
-            ["US02", "En tant que gestionnaire, je veux empêcher les doublons de matricule afin de fiabiliser la base.", "Étant donné 101 existant, quand je saisis 101 à nouveau, alors un message explicite bloque l'ajout.", "M", "2", "S1"],
-            ["US03", "En tant que gestionnaire, je veux modifier ou supprimer un étudiant avec confirmation.", "Quand je clique Supprimer puis Non, l'étudiant reste présent ; si Oui, il est retiré avec ses notes.", "M", "3", "S1"],
-            ["US04", "En tant que gestionnaire, je veux rechercher par nom/matricule et filtrer par filière.", "Étant donné IABD sélectionné, alors seuls les étudiants IABD s'affichent.", "M", "2", "S1"],
-            ["US05", "En tant que gestionnaire, je veux gérer les filières (IABD, GL) et les 4 UE communes.", "Quand je modifie le coeff de PROG de 4 à 5, alors les moyennes générales sont recalculées.", "M", "3", "S1"],
-            ["US06", "En tant que gestionnaire, je veux saisir/modifier CC et Examen (/20) par étudiant et par UE.", "Quand je saisis 22/20, le système refuse ; pour 14 et 16, la moyenne affichée est 15,00 (Validée).", "M", "5", "S2"],
-            ["US07", "En tant que gestionnaire, je veux consulter le classement général et le bulletin individuel.", "Pour GP(15×2), MATH(12×3), RES(14×3), PROG(17×4), la moyenne calculée est 14,67/20 (Bien, Admis(e)).", "M", "5", "S2"],
-            ["US08", "En tant que gestionnaire, je veux un tableau de bord avec KPI et graphiques.", "À l'ouverture, l'effectif, la moyenne générale, le taux de réussite et les barres par UE s'affichent.", "S", "3", "S3"],
-            ["US09", "En tant que gestionnaire, je veux sauvegarder et restaurer la base SQLite.", "Un fichier .db horodaté est créé ; une restauration d'un fichier invalide est bloquée.", "M", "3", "S3"],
-            ["US10", "En tant que gestionnaire, je veux exporter le classement en CSV et le bulletin en TXT.", "Un fichier UTF-8 BOM lisible dans Excel est créé sans erreur.", "C", "2", "S3"],
-            ["US11", "En tant qu'administrateur, je veux gérer des comptes utilisateurs en réseau.", "Hors périmètre de la v1.0 (prévu comme évolution future).", "W", "13", "—"],
+            ["Nature", "Brève description orientée valeur utilisateur", "Séquence d'actions entre acteurs et système"],
+            ["Format", "Court, collaboratif, orienté discussion", "Écrit riche (pré/postconditions, scénarios)"],
+            ["Usage principal", "Backlog, estimation et planification Scrum", "Spécification globale et vue d'ensemble UML"],
+            ["Tests", "Inclut directement les tests d'acceptation", "Ne contient pas intrinsèquement les cas de test"],
         ],
-        col_widths=[1.0, 4.4, 6.2, 1.5, 0.9, 1.2],
+        col_widths=[3.8, 6.5, 6.5],
+    )
+    add_styled_table(
+        doc,
+        ["ID", "User Story (En tant que / Je veux / Afin de)", "Test d'acceptation (Étant donné / Quand / Alors)", "MoSCoW", "Pts", "Sprint"],
+        [
+            ["US01", "En tant que gestionnaire, je veux ajouter un étudiant afin de constituer la liste.", "Étant donné le matricule libre 15, quand j'ajoute Alice (IABD), alors elle est persistée en BD.", "M", "3", "S1"],
+            ["US02", "En tant que gestionnaire, je veux bloquer tout matricule hors 1–100 ou doublon.", "Quand je saisis 0, -5, 12.5, 101 ou un matricule existant, alors l'API retourne HTTP 400.", "M", "2", "S1"],
+            ["US03", "En tant que gestionnaire, je veux modifier ou supprimer un étudiant avec confirmation.", "Si je clique Annuler, l'étudiant reste ; si je confirme, il est supprimé avec ses notes.", "M", "3", "S1"],
+            ["US04", "En tant que gestionnaire, je veux rechercher (nom/matricule) et filtrer par filière.", "Quand je filtre sur GL, seuls les étudiants GL s'affichent.", "M", "2", "S1"],
+            ["US05", "En tant que gestionnaire, je veux gérer les filières IABD/GL et les 4 UE communes.", "Quand je passe le coeff. de PROG à 10, alors la moyenne générale d'Amina augmente.", "M", "3", "S1"],
+            ["US06", "En tant que gestionnaire, je veux saisir/modifier CC et Examen (/20).", "Pour CC=14 et Exam=16, la moyenne UE calculée est 15,00 (Validée).", "M", "5", "S2"],
+            ["US07", "En tant que gestionnaire, je veux consulter classement et bulletin individuel.", "Pour GP(15×2), MATH(12×3), RES(14×3), PROG(17×4), la moyenne est 14,67 (Bien).", "M", "5", "S2"],
+            ["US08", "En tant que gestionnaire, je veux un tableau de bord récapitulatif.", "À l'ouverture, les 4 KPI (Total, IABD, GL, UE) et performances par UE s'affichent.", "S", "3", "S3"],
+            ["US09", "En tant que gestionnaire, je veux sauvegarder et restaurer la base SQLite.", "Un fichier .db est créé et restaurable ; un fichier invalide est refusé.", "M", "3", "S3"],
+            ["US10", "En tant que gestionnaire, je veux exporter classement (CSV) et bulletin (TXT).", "Le téléchargement retourne HTTP 200 avec UTF-8 BOM lisible dans Excel.", "C", "2", "S3"],
+            ["US11", "En tant qu'admin, je veux des comptes utilisateurs multi-postes en réseau.", "Hors périmètre v1.0 (backlog d'évolution future).", "W", "13", "—"],
+        ],
+        col_widths=[1.0, 4.7, 6.9, 1.5, 0.9, 1.1],
+        font_size=8.0,
+    )
+
+    doc.add_heading("Plan de release et Sprint zéro (cours, p. 44–47)", level=3)
+    add_styled_table(
+        doc,
+        ["Phase", "Contenu principal", "Charge estimée (points)"],
+        [
+            ["Sprint 0", "Vision produit, choix d'architecture, schéma BD, maquettes minimalistes, backlog priorisé.", "Cadrage"],
+            ["Sprint 1", "US01 à US05 — Référentiels, étudiants, recherche/filtre, règle matricule 1–100.", "13 pts"],
+            ["Sprint 2", "US06 et US07 — Saisie des notes CC/Examen, moyennes pondérées, bulletins & classement.", "10 pts"],
+            ["Sprint 3", "US08 à US10 — Tableau de bord, sauvegardes SQLite, exports CSV/TXT et tests finaux.", "8 pts"],
+            ["Release v1.0", "Livraison complète (31 pts réalisés), documentation, guide utilisateur et dépôt GitHub.", "Total : 31 pts"],
+        ],
+        col_widths=[2.6, 11.2, 3.0],
     )
 
     # ===================== ÉTAPE 3 =====================
     doc.add_heading("3. Conception ou modèle de conception (Activité 3)", level=1)
     doc.add_paragraph(
-        "D'après Gestion_de_projetsv1.pdf (pp. 5–7), la conception répond à la question « COMMENT ? » "
-        "et comporte deux niveaux : la conception générale (architecture, base de données, choix techniques) "
-        "et la conception détaillée (classes, séquences, maquettes d'interfaces)."
+        "D'après Gestion_de_projetsv1.pdf (p. 5–7), la conception répond au « COMMENT ? » sur deux "
+        "niveaux : conception générale (architecture, base de données, choix technologiques) et "
+        "conception détaillée (classes, interactions, maquettes d'écrans)."
     )
 
     doc.add_heading("3.1 Conception de la base de données (complément Merise hors support)", level=2)
-    doc.add_paragraph(
-        "Bien que la méthode Merise (MCD/MLD) ne figure pas dans le support Scrum, elle est utilisée ici "
-        "comme complément académique classique pour structurer proprement les quatre entités exigées : "
-        "FILIÈRE, ÉTUDIANT, UE et NOTE."
-    )
     add_figure(doc, "mcd/mcd_merise.png", "Figure 3 : Modèle Conceptuel de Données (MCD — Merise, hors support)", 15.8)
     add_figure(doc, "mld/mld_relationnel.png", "Figure 4 : Modèle Logique de Données (MLD) et schéma relationnel SQLite", 15.8)
 
@@ -723,155 +748,162 @@ def generate_rapport_projet() -> Path:
         doc,
         ["Table", "Colonne", "Type SQLite", "Contraintes", "Description"],
         [
-            ["filieres", "id_filiere", "INTEGER", "PK AUTOINCREMENT", "Identifiant technique de la filière"],
-            ["filieres", "code", "TEXT", "NOT NULL UNIQUE", "Code court (ex. IABD, GL)"],
-            ["filieres", "libelle", "TEXT", "NOT NULL", "Nom complet de la filière"],
-            ["filieres", "description", "TEXT", "DEFAULT ''", "Description optionnelle"],
-            ["etudiants", "id_etudiant", "INTEGER", "PK AUTOINCREMENT", "Identifiant technique interne"],
-            ["etudiants", "matricule", "INTEGER", "NOT NULL UNIQUE CHECK (>0)", "Matricule métier unique sans plafond"],
+            ["filieres", "id_filiere", "INTEGER", "PK AUTOINCREMENT", "Identifiant interne"],
+            ["filieres", "code", "TEXT", "NOT NULL UNIQUE", "Code court (IABD, GL)"],
+            ["filieres", "libelle", "TEXT", "NOT NULL", "Libellé complet"],
+            ["filieres", "description", "TEXT", "DEFAULT ''", "Présentation optionnelle"],
+            ["etudiants", "id_etudiant", "INTEGER", "PK AUTOINCREMENT", "Identifiant interne (stabilité FK)"],
+            ["etudiants", "matricule", "INTEGER", "UNIQUE CHECK (1..100)", "Matricule métier unique de 1 à 100"],
             ["etudiants", "nom", "TEXT", "NOT NULL", "Nom complet de l'étudiant"],
-            ["etudiants", "sexe", "TEXT", "CHECK IN ('Masculin','Féminin')", "Sexe de l'étudiant"],
-            ["etudiants", "id_filiere", "INTEGER", "FK filieres (RESTRICT)", "Filière de rattachement"],
+            ["etudiants", "sexe", "TEXT", "CHECK ('Masculin'/'Féminin')", "Sexe"],
+            ["etudiants", "id_filiere", "INTEGER", "FK filieres (RESTRICT)", "Filière d'inscription"],
             ["etudiants", "date_creation", "TEXT", "DEFAULT datetime", "Horodatage d'inscription"],
-            ["ues", "id_ue", "INTEGER", "PK AUTOINCREMENT", "Identifiant technique de l'UE"],
-            ["ues", "code", "TEXT", "NOT NULL UNIQUE", "Code (GP, MATH, RES, PROG)"],
+            ["ues", "id_ue", "INTEGER", "PK AUTOINCREMENT", "Identifiant interne"],
+            ["ues", "code", "TEXT", "NOT NULL UNIQUE", "GP, MATH, RES, PROG"],
             ["ues", "intitule", "TEXT", "NOT NULL UNIQUE", "Intitulé officiel de l'UE"],
             ["ues", "coefficient", "REAL", "NOT NULL CHECK (>0)", "Coefficient pondérateur"],
-            ["notes", "id_note", "INTEGER", "PK AUTOINCREMENT", "Identifiant technique de la fiche"],
+            ["notes", "id_note", "INTEGER", "PK AUTOINCREMENT", "Identifiant de la fiche note"],
             ["notes", "id_etudiant", "INTEGER", "FK etudiants (CASCADE)", "Étudiant évalué"],
             ["notes", "id_ue", "INTEGER", "FK ues (RESTRICT)", "UE évaluée"],
             ["notes", "note_cc", "REAL", "NULL ou [0..20]", "Contrôle continu (50 %)"],
             ["notes", "note_examen", "REAL", "NULL ou [0..20]", "Examen final (50 %)"],
             ["notes", "date_modification", "TEXT", "DEFAULT datetime", "Dernière mise à jour"],
         ],
-        col_widths=[2.1, 2.7, 2.2, 4.0, 5.2],
+        col_widths=[2.1, 2.8, 2.1, 4.4, 5.4],
+        font_size=8.1,
     )
 
-    doc.add_heading("3.2 Diagrammes UML complémentaires (hors support de base)", level=2)
-    add_figure(doc, "classes/diagramme_classes.png", "Figure 5 : Diagramme de classes UML — Architecture en couches", 15.8)
-    add_figure(doc, "sequences/seq_ajouter_etudiant.png", "Figure 6 : Diagramme de séquence — Ajout d'un étudiant avec contrôle doublon", 15.0)
-    add_figure(doc, "sequences/seq_enregistrer_note.png", "Figure 7 : Diagramme de séquence — Enregistrement d'une note et calcul automatique", 15.0)
-    add_figure(doc, "activites/act_calcul_moyenne.png", "Figure 8 : Diagramme d'activités — Calcul de moyenne et décision académique", 13.8)
+    doc.add_heading("3.2 Diagrammes UML détaillés (compléments hors support)", level=2)
+    add_figure(doc, "classes/diagramme_classes.png", "Figure 5 : Diagramme de classes UML et architecture en couches", 15.8)
+    add_figure(doc, "sequences/seq_ajouter_etudiant.png", "Figure 6 : Diagramme de séquence — Ajout d'un étudiant (matricule 1–100 unique)", 15.2)
+    add_figure(doc, "sequences/seq_enregistrer_note.png", "Figure 7 : Diagramme de séquence — Enregistrement d'une note et calcul automatique", 15.2)
+    add_figure(doc, "activites/act_calcul_moyenne.png", "Figure 8 : Diagramme d'activités — Calcul de moyenne et décision académique", 13.6)
 
-    doc.add_heading("3.3 Conception des interfaces (maquettes)", level=2)
-    add_figure(doc, "maquettes/maquettes_interfaces.png", "Figure 9 : Maquettes fonctionnelles (wireframes) des 6 pages principales", 15.8)
+    doc.add_heading("3.3 Conception des interfaces et charte graphique", level=2)
+    doc.add_paragraph(
+        "La direction artistique adopte un style minimaliste et universitaire : fond blanc cassé (#F7F6F2), "
+        "surfaces secondaires gris très clair (#EFEFE9), accent vert sauge (#6B8E71), éléments secondaires "
+        "beige doux (#EAE1D3) et textes gris foncé (#2F3437), avec coins légèrement arrondis, espacements "
+        "généreux et tableaux épurés sans bordures verticales épaisses."
+    )
+    add_figure(doc, "maquettes/maquettes_interfaces.png", "Figure 9 : Maquettes fonctionnelles (wireframes) des 6 rubriques", 15.8)
 
     # ===================== ÉTAPE 4 =====================
     doc.add_heading("4. Réalisation technique (Activité 4)", level=1)
     doc.add_paragraph(
-        "Conformément au cours (p. 7), la réalisation technique couvre la planification, la conception "
-        "physique, la programmation, les tests unitaires et d'intégration, ainsi que la documentation."
+        "Conformément au support (p. 7), la réalisation technique regroupe la conception physique, "
+        "la programmation, les tests unitaires et d'intégration, ainsi que la préparation de la documentation."
     )
 
     doc.add_heading("4.1 Choix technologiques (complément hors support)", level=2)
     add_styled_table(
         doc,
-        ["Composant", "Technologie retenue", "Justification"],
+        ["Couche", "Technologie retenue", "Justification"],
         [
-            ["Langage", "Python 3.12", "Syntaxe claire et lisible pour un profil débutant B3 IABD, écosystème riche, maintenance aisée."],
-            ["Interface Desktop", "Tkinter / ttk (charte personnalisée)", "Inclus nativement dans Python : aucune dépendance externe lourde, excellente portabilité Windows et compilation PyInstaller simple."],
-            ["Base de données", "SQLite 3", "Base relationnelle embarquée, persistante sur fichier unique, transactions ACID et support complet des clés étrangères."],
-            ["Tests", "unittest (stdlib Python)", "Exécution immédiate sans installation tierce, couverture unitaire et d'intégration."],
-            ["Packaging / Docs", "PyInstaller, matplotlib, python-docx", "Génération reproductible de l'exécutable Windows, des diagrammes haute résolution et des rapports Word/PDF."],
+            ["Interface utilisateur", "HTML5 / CSS3 / JavaScript natif", "Rendu minimaliste moderne, palette douce maîtrisée au pixel près, zéro dépendance lourde à télécharger."],
+            ["Serveur local / API", "Python 3.12 (http.server, json, csv)", "Bibliothèque standard uniquement : démarrage instantané (< 1 s), API REST JSON propre et maintenable."],
+            ["Base de données", "SQLite 3", "Base relationnelle embarquée, transactions ACID, contraintes CHECK/UNIQUE/FOREIGN KEY et API backup intégrée."],
+            ["Tests", "unittest + tests HTTP en direct", "Validation unitaire, CRUD, migration de schéma, calculs pondérés et contrôle API réel."],
         ],
-        col_widths=[3.4, 4.4, 8.4],
+        col_widths=[3.6, 5.2, 8.0],
     )
 
-    doc.add_heading("4.2 Organisation modulaire et extraits de code clés", level=2)
-    doc.add_paragraph(
-        "Le code source sépare clairement : application/config.py (paramètres et règles métier), "
-        "application/database/ (connexion SQLite, schéma, données initiales), application/models/ "
-        "(validation des entités et formules de calcul), application/controllers/ (logique applicative "
-        "CRUD, recherche, classement, exports, sauvegardes) et application/views/ (écrans Tkinter). "
-        "Aucune requête SQL ne figure dans les vues."
+    doc.add_heading("4.2 Endpoints de l'API locale (application/web_server.py)", level=2)
+    add_styled_table(
+        doc,
+        ["Méthode", "Route", "Fonction"],
+        [
+            ["GET", "/api/meta, /api/dashboard", "Règles de gestion actives et statistiques globales du tableau de bord."],
+            ["GET / POST / PUT / DELETE", "/api/etudiants, /api/etudiants/<id>", "CRUD complet, recherche nom/matricule et filtre par filière."],
+            ["GET / POST / PUT / DELETE", "/api/filieres, /api/filieres/<id>", "Gestion des filières IABD et GL (suppression protégée)."],
+            ["GET / POST / PUT / DELETE", "/api/ues, /api/ues/<id>", "Gestion des 4 UE communes et recalcul dynamique des moyennes."],
+            ["GET / POST / DELETE", "/api/notes, /api/notes/ue/<id>, /api/bulletin/<id>", "Saisie UPSERT CC/Examen, grille UE et relevé individuel."],
+            ["GET", "/api/classement, /api/export/*", "Classement général, export CSV (Excel) et relevé .txt."],
+            ["GET / POST", "/api/backups, /api/backups/restore", "Sauvegarde à chaud, téléchargement et restauration vérifiée."],
+        ],
+        col_widths=[4.4, 5.4, 7.0],
+        font_size=8.2,
     )
 
     doc.add_heading("4.3 Captures d'écran de l'application réelle", level=2)
-    add_figure(doc, "captures/01_tableau_de_bord.png", "Figure 10 : Capture réelle — Tableau de bord", 15.2)
-    add_figure(doc, "captures/02_gestion_etudiants.png", "Figure 11 : Capture réelle — Gestion des étudiants", 15.2)
-    add_figure(doc, "captures/03_gestion_filieres.png", "Figure 12 : Capture réelle — Gestion des filières", 14.5)
-    add_figure(doc, "captures/04_gestion_ues.png", "Figure 13 : Capture réelle — Gestion des unités d'enseignement", 14.5)
-    add_figure(doc, "captures/05_gestion_notes_etudiant.png", "Figure 14 : Capture réelle — Gestion des notes (par étudiant)", 15.2)
-    add_figure(doc, "captures/06_resultats_classement.png", "Figure 15 : Capture réelle — Classement général", 15.2)
-    add_figure(doc, "captures/06b_bulletin_individuel.png", "Figure 16 : Capture réelle — Bulletin individuel", 15.2)
-    add_figure(doc, "captures/07_sauvegarde_restauration.png", "Figure 17 : Capture réelle — Sauvegarde et restauration", 15.0)
+    add_figure(doc, "captures/01_tableau_de_bord.png", "Figure 10 : Capture réelle — Tableau de bord", 15.6)
+    add_figure(doc, "captures/02_gestion_etudiants.png", "Figure 11 : Capture réelle — Gestion des étudiants", 15.6)
+    add_figure(doc, "captures/03_gestion_filieres.png", "Figure 12 : Capture réelle — Filières (IABD & GL)", 15.2)
+    add_figure(doc, "captures/04_gestion_ues.png", "Figure 13 : Capture réelle — Unités d'enseignement", 15.2)
+    add_figure(doc, "captures/05_gestion_notes_etudiant.png", "Figure 14 : Capture réelle — Notes (Par étudiant & Bulletin)", 15.4)
+    add_figure(doc, "captures/05b_gestion_notes_ue.png", "Figure 15 : Capture réelle — Notes (Par UE)", 15.4)
+    add_figure(doc, "captures/06_resultats_classement.png", "Figure 16 : Capture réelle — Notes (Classement général)", 15.4)
+    add_figure(doc, "captures/07_parametres_sauvegardes.png", "Figure 17 : Capture réelle — Paramètres et sauvegardes SQLite", 15.4)
 
     doc.add_heading("4.4 Tests réalisés et résultats vérifiés", level=2)
-    test_log = load_test_summary()
     add_styled_table(
         doc,
-        ["Module de test", "Couverture principale", "Type"],
+        ["Fichier / Vérification", "Tests couverts", "Type"],
         [
-            ["tests/test_models_validation.py", "Matricule > 0 sans plafond, valeurs invalides, champs obligatoires, bornes [0 ; 20], coefficients > 0.", "Unitaire / Validation"],
-            ["tests/test_calcul_moyennes.py", "Moyenne UE 50/50, seuil validation 10/20, moyenne générale pondérée (GP×2, MATH×3, RES×3, PROG×4), UE partielles, mentions.", "Unitaire / Calcul"],
-            ["tests/test_crud_operations.py", "CRUD étudiants/filières/UE/notes, refus doublon matricule, recherche/filtre, cascade suppression, protection filière/UE référencées.", "CRUD / Intégrité"],
-            ["tests/test_integration.py", "Jeu démo persistant, recalcul dynamique après modification de coefficient, export CSV, sauvegarde à chaud et restauration vérifiée.", "Intégration"],
+            ["tests/test_models_validation.py", "Matricules 1..100 valides ; rejet de 0, -5, 101, 150, 1001, décimaux, texte ; bornes notes [0 ; 20] ; coefficients > 0.", "Unitaire / Validation"],
+            ["tests/test_calcul_moyennes.py", "Moyenne UE 50/50, seuil 10/20, moyenne pondérée (coeff. 2/3/3/4), UE partielles, mentions.", "Unitaire / Calcul"],
+            ["tests/test_crud_operations.py", "CRUD complet, rejet doublon et hors bornes 1–100, recherche/filtre, cascade notes, protection filière/UE.", "CRUD / Intégrité"],
+            ["tests/test_integration.py", "Jeu démo persistant, migration sécurisée matricules > 100, recalcul dynamique, export CSV, sauvegarde/restauration.", "Intégration"],
+            ["Test HTTP live (web_server.py)", "Vérification HTTP 200 de tous les assets/routes/exports et HTTP 400 pour 0, -5, 101, 12.5 et doublon 1.", "API / Bout-en-bout"],
         ],
-        col_widths=[5.0, 8.2, 3.0],
+        col_widths=[5.0, 8.6, 3.2],
+        font_size=8.2,
     )
-    add_callout(doc, "Trace réelle d'exécution des tests automatisés", test_log, fill_hex="F1F5F9")
+    add_callout(doc, "Trace réelle d'exécution des 20 tests automatisés", load_test_summary(), fill_hex="F4F5F7")
 
     # ===================== ÉTAPE 5 =====================
     doc.add_heading("5. Mise en place et exploitation (Activité 5)", level=1)
     doc.add_paragraph(
-        "L'activité de mise en place assure la transition vers l'utilisation quotidienne (p. 7 du cours). "
-        "Les livrables opérationnels suivants accompagnent l'application :"
+        "L'activité de mise en place assure le passage vers l'exploitation (p. 7 du cours). "
+        "Grâce au choix d'un serveur local Python stdlib + HTML/CSS/JS, le déploiement est immédiat :"
     )
     add_bullets(doc, [
-        "Prérequis : Windows 10/11 (et Python 3.10+ uniquement pour l'exécution depuis les sources).",
-        "Initialisation automatique : au premier démarrage, le fichier database/gestion_etudiants.db est créé avec les tables, index, filières IABD/GL, 4 UE communes et un jeu de démonstration (10 étudiants incluant les matricules 101, 102, 150, 204 et 1001).",
-        "Procédure de lancement : python application\\main.py (ou double-clic sur dist\\GestEtudiantsB3.exe si compilé).",
-        "Guide utilisateur dédié : documentation/guide_utilisateur.docx (également annexé en synthèse).",
-        "Documentation technique : documentation/documentation_technique.md et README.md.",
-        "Sauvegarde et restauration : depuis l'onglet « Sauvegarde / BD », sauvegarde à chaud dans database/backups/ (ou dossier externe), restauration contrôlée par PRAGMA integrity_check avec copie préalable .before_restore.",
+        "Prérequis : Python 3.10+ et un navigateur moderne (Chrome, Edge, Firefox) — zéro paquet pip requis pour exécuter l'application.",
+        "Initialisation & migration automatique : au lancement, database/gestion_etudiants.db est créée ou migrée automatiquement (une sauvegarde horodatée préalable est placée dans database/backups/ avant toute reconstruction de schéma).",
+        "Lancement : exécuter python application\\main.py depuis le dossier projet_gestion_etudiants (ouverture automatique sur http://127.0.0.1:8765).",
+        "Sauvegarde et restauration : depuis l'onglet « Paramètres », création de clichés SQLite cohérents à chaud, téléchargement externe et restauration contrôlée par PRAGMA integrity_check avec copie .before_restore.",
+        "Livrables associés : guide_utilisateur.docx, documentation_technique.md, README.md.",
     ])
 
     # ===================== ÉTAPE 6 =====================
     doc.add_heading("6. Évaluation post-implantation (Activité 6)", level=1)
     doc.add_paragraph(
-        "Conformément au support Gestion_de_projetsv1.pdf (pp. 7–8), l'évaluation post-implantation "
-        "porte sur deux axes complémentaires : le processus et le fonctionnement."
+        "Conformément à Gestion_de_projetsv1.pdf (p. 7–8), l'évaluation post-implantation analyse "
+        "le projet selon deux axes : le processus et le fonctionnement."
     )
-    doc.add_heading("6.1 Bilan par rapport aux objectifs", level=2)
     add_styled_table(
         doc,
         ["Objectif initial", "Statut réel", "Preuve / Observation"],
         [
-            ["Suivre les 6 activités du cours et Scrum", "Atteint", "Rapport structuré en 6 parties + backlog MoSCoW + User Stories INVEST."],
-            ["Gérer étudiants (matricule entier >0 unique, sans limite 1–100)", "Atteint", "Contrainte SQLite + valider_matricule() + matricules 101 à 1001 dans la démo."],
-            ["Gérer 2 filières (IABD, GL) et 4 UE communes", "Atteint", "CRUD complet avec protection contre suppression si données liées."],
-            ["Saisir 2 notes/UE (CC 50 % + Examen 50 % /20)", "Atteint", "Saisie par étudiant et par UE + bornes [0 ; 20] contrôlées."],
-            ["Calculer automatiquement moyennes pondérées & décisions", "Atteint", "GP×2, MATH×3, RES×3, PROG×4 + recalcul dynamique testé."],
-            ["Rechercher, filtrer, exporter CSV/TXT, sauvegarder BD", "Atteint", "Tests d'intégration validés + exports UTF-8 BOM."],
-            ["Produire un exécutable Windows (.exe)", "Atteint", "Compilé avec PyInstaller 6.22.3 : dist/GestEtudiantsB3.exe (11,8 Mo)."],
+            ["Suivre les 6 activités du cours et Scrum", "Atteint", "Rapport complet aligné sur Gestion_de_projetsv1.pdf + Backlog MoSCoW + User Stories INVEST."],
+            ["Gérer les étudiants (matricules uniques 1 à 100)", "Atteint", "Triple validation JS/Python/SQLite + migration des 5 matricules > 100 sans perte de notes."],
+            ["Gérer IABD, GL et les 4 UE communes", "Atteint", "CRUD complet, coefficients modifiables, recalcul automatique testé."],
+            ["Gérer les notes CC (50 %) & Examen (50 %) /20", "Atteint", "Saisie par étudiant et par UE + bornes [0 ; 20] contrôlées."],
+            ["Calculer moyennes, classements, bulletins et exports", "Atteint", "Exports CSV UTF-8 BOM et TXT vérifiés (HTTP 200)."],
+            ["Interface minimaliste moderne (blanc cassé / vert sauge)", "Atteint", "HTML/CSS/JS épuré illustré par 8 captures réelles."],
+            ["Sauvegarde et restauration SQLite", "Atteint", "API backup à chaud + PRAGMA integrity_check testés."],
         ],
-        col_widths=[6.0, 3.0, 7.2],
+        col_widths=[5.8, 2.5, 8.5],
+        font_size=8.3,
     )
-    doc.add_heading("6.2 Évaluation du processus et du fonctionnement", level=2)
+    doc.add_heading("Évaluation du processus et du fonctionnement", level=2)
     add_bullets(doc, [
-        "Processus : l'approche structurée (cadrage validé avant développement → conception → implémentation modulaire → tests) a évité toute rework majeure sur les formules de calcul et la règle de matricule.",
-        "Fonctionnement : l'application est réactive, lisible et cohérente ; la gestion des cas d'erreur affiche des messages compréhensibles pour un utilisateur non informaticien.",
-        "Difficultés rencontrées : l'environnement Python 3.12 local nécessitait une remise en état de l'exécutable python.exe avant l'exécution des tests et la génération des artefacts ; une attention particulière a également été portée au maintien de la persistance hors archive temporaire pour le packaging Windows.",
-    ])
-    doc.add_heading("6.3 Limites et améliorations envisageables", level=2)
-    add_bullets(doc, [
-        "Application monoposte hors ligne : une évolution future pourrait introduire une API REST et une base PostgreSQL pour un usage multi-utilisateurs en réseau.",
-        "Absence d'authentification : ajout d'une gestion des comptes et rôles (scolarité, enseignants, consultation étudiant) avec hachage des mots de passe.",
-        "Édition avancée : génération directe de bulletins PDF officiels avec logo de l'établissement et import massif d'étudiants/notes depuis Excel.",
-        "Gestion académique étendue : historique par année académique et par semestre, suivi des rattrapages.",
+        "Processus : la démarche itérative a permis d'intégrer proprement le changement d'exigence sur les matricules (passage vers 1–100) ainsi que la refonte graphique sans jamais réécrire ni casser la logique métier.",
+        "Difficultés rencontrées : un premier prototype Tkinter/ttk jugé trop classique a été remplacé ; une tentative intermédiaire avec Flet Desktop a été ralentie par le téléchargement lourd du client Flutter v1.2.2 (~archive GitHub). Le passage à HTML/CSS/JS + serveur Python stdlib a résolu instantanément ce blocage tout en offrant un rendu visuel supérieur.",
+        "Transparence sur l'exécutable : le fichier dist/GestEtudiantsB3.exe présent dans le dépôt correspond à une ancienne archive Tkinter ; la version active et recommandée est lancée par python application\\main.py.",
+        "Limites et améliorations futures : ajout d'une authentification multi-rôles, gestion multi-semestres et multi-années, génération directe de bulletins PDF officiels avec logo de l'établissement, et migration éventuelle vers PostgreSQL pour un usage multi-postes en réseau.",
     ])
 
     # ===================== CONCLUSION, BIBLIOGRAPHIE & ANNEXES =====================
     doc.add_heading("Conclusion générale et perspectives", level=1)
     doc.add_paragraph(
-        "Ce projet a permis de concevoir, développer, tester et documenter une application Desktop "
-        "complète répondant précisément au cahier des charges de gestion des étudiants et des notes "
-        "pour les filières Bachelor 3 IABD et GL. En appliquant rigoureusement les six activités du "
-        "processus de développement logiciel ainsi que les outils Agile/Scrum du cours "
-        "Gestion_de_projetsv1.pdf, la solution obtenue est à la fois rigoureuse sur le plan académique, "
-        "fonctionnelle sur le plan technique et simple à utiliser au quotidien. Les perspectives "
-        "identifiées (authentification, multi-semestres, bulletins PDF, architecture réseau) offrent une "
-        "feuille de route réaliste pour une future version 2.0."
+        "Le projet « GestÉtudiants B3 » démontre comment l'application rigoureuse des six activités "
+        "de développement logiciel et des pratiques Agile/Scrum du support Gestion_de_projetsv1.pdf "
+        "aboutit à une application concrète, fiable et agréable à utiliser. La séparation nette entre "
+        "la persistance SQLite, la logique métier Python et la couche présentation HTML/CSS/JS a "
+        "garanti une grande adaptabilité face aux évolutions fonctionnelles (matricules 1–100) et "
+        "ergonomiques (design minimaliste). Les perspectives identifiées constituent une feuille de "
+        "route réaliste pour une future version 2.0."
     )
 
     doc.add_heading("Bibliographie et sources", level=1)
@@ -880,47 +912,69 @@ def generate_rapport_projet() -> Path:
         "Messager Rota, V. (2011). Gestion de projet agile (3e éd.). Eyrolles. [Cité dans le support de cours]",
         "Aubrey, C. (2011). Scrum : le guide pratique de la méthode agile la plus populaire. Dunod. [Cité dans le support de cours]",
         "Roques, P. UML 2 par la pratique : Étude de cas et exercices corrigés. Eyrolles. [Cité dans le support de cours]",
-        "Documentation officielle Python 3.12 (tkinter, sqlite3, unittest) : https://docs.python.org/3.12/",
-        "Documentation officielle SQLite : https://www.sqlite.org/docs.html",
+        "Documentation Python 3.12 (http.server, sqlite3, unittest) : https://docs.python.org/3.12/",
+        "Documentation SQLite : https://www.sqlite.org/docs.html",
     ])
 
     doc.add_heading("Annexes", level=1)
-    doc.add_heading("Annexe A — Extrait de calcul métier (application/models/note.py)", level=2)
+    doc.add_heading("Annexe A — Journal de migration des matricules existants (préservation intégrale des 40 notes)", level=2)
+    add_styled_table(
+        doc,
+        ["Ancien matricule", "Nouveau matricule [1..100]", "Étudiant", "Filière", "Notes conservées"],
+        [
+            ["101", "3", "Kévin Ndjock", "GL", "4 / 4 UE préservées"],
+            ["102", "4", "Nadia Ouedraogo", "IABD", "4 / 4 UE préservées"],
+            ["150", "5", "Thomas Leroy", "GL", "4 / 4 UE préservées"],
+            ["204", "6", "Fatou Ndiaye", "IABD", "4 / 4 UE préservées"],
+            ["1001", "7", "David Uwimana", "GL", "4 / 4 UE préservées"],
+        ],
+        col_widths=[3.2, 4.0, 3.8, 2.2, 3.6],
+    )
+
+    doc.add_heading("Annexe B — Extraits de code clés (validation matricule 1–100 & calcul pondéré)", level=2)
     add_callout(
         doc,
-        "Calcul de moyenne UE et moyenne générale pondérée",
+        "application/models/etudiant.py — valider_matricule()",
+        "def valider_matricule(valeur):\n"
+        "    if isinstance(valeur, (bool, float)):\n"
+        "        raise ValueError('Le matricule doit être un entier entre 1 et 100.')\n"
+        "    texte = str(valeur).strip()\n"
+        "    if not texte or texte.startswith('-') or '.' in texte or ',' in texte or not texte.isdigit():\n"
+        "        raise ValueError('Le matricule doit être un entier entre 1 et 100.')\n"
+        "    num = int(texte)\n"
+        "    if num < 1 or num > 100:\n"
+        "        raise ValueError(f'Le matricule doit être compris entre 1 et 100 inclus (saisi : {num}).')\n"
+        "    return num",
+        fill_hex="F8F7F3",
+    )
+    add_callout(
+        doc,
+        "application/models/note.py — calculer_moyenne_ue() & calculer_moyenne_generale()",
         "def calculer_moyenne_ue(note_cc, note_examen, poids_cc=0.50, poids_examen=0.50):\n"
         "    if note_cc is None or note_examen is None:\n"
         "        return None\n"
         "    return round(note_cc * poids_cc + note_examen * poids_examen, 2)\n\n"
         "def calculer_moyenne_generale(paires_moyenne_coeff):\n"
-        "    somme_ponderee = sum(m * c for m, c in paires_moyenne_coeff if m is not None and c > 0)\n"
-        "    somme_coeffs = sum(c for m, c in paires_moyenne_coeff if m is not None and c > 0)\n"
-        "    return round(somme_ponderee / somme_coeffs, 2) if somme_coeffs else None",
-        fill_hex="F8FAFC",
+        "    sp = sum(m * c for m, c in paires_moyenne_coeff if m is not None and c > 0)\n"
+        "    sc = sum(c for m, c in paires_moyenne_coeff if m is not None and c > 0)\n"
+        "    return round(sp / sc, 2) if sc else None",
+        fill_hex="F8F7F3",
     )
 
-    doc.add_heading("Annexe B — Arborescence complète des livrables", level=2)
+    doc.add_heading("Annexe C — Arborescence du projet", level=2)
     add_callout(
         doc,
-        "Structure du dépôt GitHub (https://github.com/uwayezuben/gestion-etudiants-b3)",
+        "https://github.com/uwayezuben/gestion-etudiants-b3",
         "projet_gestion_etudiants/\n"
-        "├── application/ (config.py, main.py, database/, models/, controllers/, views/)\n"
-        "├── tests/ (validation, calculs, CRUD, intégration)\n"
-        "├── documentation/ (rapport_projet.docx, rapport_projet.pdf, guide_utilisateur.docx, documentation_technique.md)\n"
-        "├── diagrammes/ (cas_utilisation/, classes/, sequences/, activites/, mcd/, mld/, maquettes/, captures/, autres/)\n"
-        "├── database/ (gestion_etudiants.db)\n"
-        "├── scripts/ (generate_diagrams.py, capture_screenshots.py, generate_reports.py)\n"
+        "├── application/ (main.py, config.py, web_server.py, web/, database/, models/, controllers/)\n"
+        "├── tests/ (validation 1–100, calculs, CRUD, migration, intégration)\n"
+        "├── diagrammes/ (cas_utilisation/, classes/, sequences/, activites/, mcd/, mld/, maquettes/, captures/)\n"
+        "├── documentation/ (rapport_projet.docx, rapport_projet.pdf, guide_utilisateur.docx, documentation_technique.md, test_results.txt)\n"
+        "├── database/ (gestion_etudiants.db + backups/)\n"
+        "├── scripts/ (generate_diagrams.py, capture_web_screenshots.py, generate_reports.py)\n"
         "├── README.md\n"
         "└── requirements.txt",
-        fill_hex="F8FAFC",
-    )
-
-    doc.add_heading("Annexe C — Références aux fichiers générés", level=2)
-    doc.add_paragraph(
-        "Tous les diagrammes UML/Merise en haute résolution (PNG), les captures d'écran réelles de "
-        "l'application et le guide utilisateur autonome figurent dans les dossiers diagrammes/ et "
-        "documentation/ du dépôt."
+        fill_hex="F8F7F3",
     )
 
     out = DOC_DIR / "rapport_projet.docx"

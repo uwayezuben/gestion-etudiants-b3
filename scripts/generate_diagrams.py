@@ -88,7 +88,7 @@ def gen_use_case():
     boundary = FancyBboxPatch((2.3, 0.4), 9.2, 7.0, boxstyle="round,pad=0.1",
                               facecolor="#F8FAFC", edgecolor=NAVY, lw=1.8)
     ax.add_patch(boundary)
-    ax.text(6.9, 7.12, "Système : Application Desktop de Gestion des Étudiants et des Notes",
+    ax.text(6.9, 7.12, "Système : GestÉtudiants B3 (HTML/CSS/JS + Python/SQLite)",
             ha="center", va="center", fontsize=9.5, fontweight="bold", color=NAVY)
 
     draw_actor(ax, 1.05, 4.1, "Gestionnaire\nscolarité /\nAdministrateur")
@@ -148,7 +148,7 @@ def gen_mcd():
 
     draw_box(ax, 4.55, 1.9, 2.5, 2.4, "ÉTUDIANT", [
         "id_etudiant  (PK)",
-        "matricule  (UNIQUE, >0)",
+        "matricule  (UNIQUE, 1..100)",
         "nom",
         "sexe  (Masculin/Féminin)",
         "date_creation",
@@ -215,7 +215,7 @@ def gen_mld():
 
     draw_box(ax, 3.55, 1.75, 2.95, 2.95, "etudiants", [
         "PK  id_etudiant : INTEGER",
-        "UQ  matricule : INTEGER (>0)",
+        "UQ  matricule : INTEGER [1..100]",
         "    nom : TEXT NOT NULL",
         "    sexe : TEXT ('Masculin'/'Féminin')",
         "FK  id_filiere : INTEGER",
@@ -267,8 +267,8 @@ def gen_classes():
             ha="center", va="center", fontsize=12.5, fontweight="bold", color=NAVY)
 
     # Layer labels
-    for y, lbl, col in ((6.9, "COUCHE PRÉSENTATION (views/)", "#EFF6FF"),
-                        (4.95, "COUCHE LOGIQUE MÉTIER (controllers/)", "#F0FDF4"),
+    for y, lbl, col in ((6.9, "COUCHE PRÉSENTATION (application/web/ : HTML, CSS, JS)", "#EFF6FF"),
+                        (4.95, "COUCHE API & LOGIQUE MÉTIER (web_server.py + controllers/)", "#F0FDF4"),
                         (2.45, "COUCHE MODÈLES (models/) & PERSISTANCE (database/)", "#FFFBEB")):
         band = FancyBboxPatch((0.25, y - 1.15), 12.1, 1.95 if y != 2.45 else 2.2,
                               boxstyle="round,pad=0.06", facecolor=col, edgecolor="#CBD5E1", lw=1.0, zorder=0)
@@ -276,16 +276,16 @@ def gen_classes():
         ax.text(0.45, y + (0.62 if y != 2.45 else 0.85), lbl, fontsize=7.5, fontweight="bold", color=SLATE)
 
     # Views
-    draw_box(ax, 0.6, 5.95, 2.7, 1.25, "MainWindow", [
-        "+ show_view(key)",
-        "+ quick_backup()",
-        "+ set_status(msg)",
-    ], hc=BLUE)
-    draw_box(ax, 3.8, 5.95, 8.1, 1.25, "Vues spécialisées (tk.Frame)", [
-        "DashboardView  |  EtudiantsView  |  FilieresView  |  UEsView",
-        "NotesView  |  ResultatsView  |  SauvegardeView",
-        "+ refresh()",
-    ], hc=BLUE)
+    draw_box(ax, 0.6, 5.95, 3.2, 1.25, "Interface Web (index.html + styles.css)", [
+        "Palette minimaliste blanc cassé / vert sauge",
+        "Navigation latérale 6 rubriques",
+        "Modales, tableaux épurés, badges, toasts",
+    ], hc=BLUE, fs=7.0)
+    draw_box(ax, 4.1, 5.95, 7.8, 1.25, "Application JS (app.js) ↔ Serveur HTTP stdlib (web_server.py)", [
+        "renderDashboard() | renderEtudiants() | renderFilieres() | renderUEs()",
+        "renderNotes() (3 onglets) | renderParametres() | validateMatriculeClient()",
+        "API REST JSON : /api/dashboard, /api/etudiants, /api/filieres, /api/ues, /api/notes, /api/backups",
+    ], hc=BLUE, fs=7.0)
 
     # Controllers
     draw_box(ax, 0.5, 3.98, 2.15, 1.35, "EtudiantController", [
@@ -322,7 +322,7 @@ def gen_classes():
     # Models + DB
     draw_box(ax, 0.5, 1.5, 2.1, 1.55, "Etudiant", [
         "id_etudiant : int",
-        "matricule : int (>0)",
+        "matricule : int [1..100]",
         "nom, sexe : str",
         "id_filiere : int",
         "+ valider()",
@@ -386,16 +386,16 @@ def _draw_seq_base(ax, title, participants):
 
 def gen_seq_ajouter_etudiant():
     fig, ax = plt.subplots(figsize=(10.5, 6.4))
-    xs = _draw_seq_base(ax, "Diagramme de séquence — Ajout d'un étudiant (contrôle doublon)",
-                        ["Utilisateur", "EtudiantsView", "EtudiantController", "Base SQLite"])
+    xs = _draw_seq_base(ax, "Diagramme de séquence — Ajout d'un étudiant (matricule 1–100 unique)",
+                        ["Utilisateur", "Interface HTML/JS", "API / EtudiantCtrl", "Base SQLite"])
     msgs = [
-        (5.55, 0, 1, "1. Saisit matricule, nom, sexe, filière + clic Ajouter"),
-        (4.95, 1, 2, "2. ajouter_etudiant(matricule, nom, sexe, id_filiere)"),
-        (4.35, 2, 2, "3. Etudiant.valider() (>0, champs requis)"),
+        (5.55, 0, 1, "1. Saisit matricule (1–100), nom, sexe, filière"),
+        (4.95, 1, 2, "2. POST /api/etudiants -> ajouter_etudiant(...)"),
+        (4.35, 2, 2, "3. Etudiant.valider() (entier 1..100, champs requis)"),
         (3.75, 2, 3, "4. INSERT INTO etudiants (...)"),
-        (3.15, 3, 2, "5a. OK (id_etudiant) / 5b. IntegrityError (doublon)"),
-        (2.45, 2, 1, "6a. Retourne Étudiant / 6b. Lève ValueError explicite"),
-        (1.75, 1, 0, "7a. Rafraîchit liste + statut OK / 7b. Affiche alerte"),
+        (3.15, 3, 2, "5a. OK (id_etudiant) / 5b. IntegrityError (doublon/CHECK)"),
+        (2.45, 2, 1, "6a. HTTP 201 JSON / 6b. HTTP 400 erreur explicite"),
+        (1.75, 1, 0, "7a. Rafraîchit tableau + toast OK / 7b. Affiche erreur"),
     ]
     for y, s, d, txt in msgs:
         if s == d:
@@ -411,13 +411,13 @@ def gen_seq_ajouter_etudiant():
 def gen_seq_enregistrer_note():
     fig, ax = plt.subplots(figsize=(10.5, 6.4))
     xs = _draw_seq_base(ax, "Diagramme de séquence — Enregistrement d'une note et calcul automatique",
-                        ["Utilisateur", "NotesView", "NoteController", "Base SQLite"])
+                        ["Utilisateur", "Interface HTML/JS", "API / NoteCtrl", "Base SQLite"])
     msgs = [
         (5.55, 0, 1, "1. Sélectionne étudiant & UE, saisit CC et Examen"),
-        (4.95, 1, 2, "2. enregistrer_note(id_etu, id_ue, cc, exam)"),
+        (4.95, 1, 2, "2. POST /api/notes -> enregistrer_note(...)"),
         (4.35, 2, 2, "3. parse_note() : vérifie bornes [0..20]"),
         (3.75, 2, 3, "4. INSERT ... ON CONFLICT DO UPDATE"),
-        (3.15, 3, 2, "5. Confirmation persistence (id_note)"),
+        (3.15, 3, 2, "5. Confirmation persistance (id_note)"),
         (2.45, 2, 1, "6. Calcul moyenne UE (0,5×CC + 0,5×Exam) & statut"),
         (1.75, 1, 0, "7. Met à jour tableau + moyenne générale pondérée"),
     ]
@@ -496,12 +496,12 @@ def gen_maquettes():
     fig.suptitle("Maquettes fonctionnelles (Wireframes) des 6 pages principales",
                  fontsize=13, fontweight="bold", color=NAVY, y=0.98)
     pages = [
-        ("1. Tableau de bord", ["4 cartes KPI (Effectif, Moy., Réussite, UE)", "Graphique barres moyennes par UE", "Répartition IABD/GL & Sexe", "Top 5 meilleurs étudiants"]),
-        ("2. Gestion des étudiants", ["Formulaire: Matricule, Nom, Sexe, Filière", "Boutons: Ajouter / Modifier / Supprimer", "Recherche matricule ou nom", "Filtre filière + Tableau Treeview"]),
-        ("3. Gestion des filières", ["Formulaire: Code, Libellé, Description", "IABD & GL préconfigurées", "Effectif calculé dynamiquement", "Protection si étudiants rattachés"]),
-        ("4. Gestion des UE", ["Formulaire: Code, Intitulé, Coefficient", "GP(2), Maths(3), Réseaux(3), Prog(4)", "Recalcul dynamique des moyennes", "Total des coefficients affiché"]),
-        ("5. Gestion des notes", ["Onglet A: Saisie par étudiant (4 UE)", "Onglet B: Saisie par UE (+ filtre)", "CC (/20, 50%) & Examen (/20, 50%)", "Statut Validée / Non validée / Attente"]),
-        ("6. Consultation des résultats", ["Onglet Classement général + filtre", "Export CSV (Excel UTF-8 BOM)", "Onglet Bulletin individuel détaillé", "Export relevé imprimable (.txt)"]),
+        ("1. Tableau de bord", ["4 KPI: Total, IABD, GL, UE", "Performance par UE (barres)", "Récapitulatif promo & sexe", "Meilleurs résultats actuels"]),
+        ("2. Étudiants", ["Recherche par nom ou matricule", "Filtre par filière (IABD / GL)", "Modale ajout/modif (1 à 100)", "Suppression avec confirmation"]),
+        ("3. Filières", ["Cartes minimalistes IABD & GL", "Effectif et moyenne calculés", "UE communes affichées", "Protection si étudiants liés"]),
+        ("4. Unités d'enseignement", ["GP(2), Maths(3), Réseaux(3), Prog(4)", "Moyenne classe & taux réussite", "Coefficients modifiables", "Recalcul automatique global"]),
+        ("5. Notes & Résultats", ["Onglet 1: Par étudiant & bulletin", "Onglet 2: Par UE (+ filtre)", "Onglet 3: Classement & CSV", "Barème /20 (50% CC / 50% Exam)"]),
+        ("6. Paramètres", ["Sauvegarde rapide SQLite", "Téléchargement / restauration", "Contrôle PRAGMA integrity_check", "Rappel des règles actives"]),
     ]
     for ax, (title, bullets) in zip(axes.flat, pages):
         ax.set_xlim(0, 10)

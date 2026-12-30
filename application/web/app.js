@@ -1108,5 +1108,15 @@ async function renderParametres() {
     state.meta = await api("/api/meta");
     document.getElementById("footer-version").textContent = `Version ${state.meta.app_version} • SQLite local`;
   } catch (_) {}
-  renderCurrentPage();
+  const params = new URLSearchParams(window.location.search);
+  const startPage = params.get("page");
+  const startTab = params.get("tab");
+  if (startTab && ["etudiant", "ue", "classement"].includes(startTab)) {
+    state.notesTab = startTab;
+  }
+  if (startPage && ["dashboard", "etudiants", "filieres", "ues", "notes", "parametres"].includes(startPage)) {
+    navigate(startPage);
+  } else {
+    renderCurrentPage();
+  }
 })();
